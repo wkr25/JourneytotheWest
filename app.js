@@ -29,7 +29,12 @@ const forms = {
     field('transport', '交通方式'), field('departure', '出发时间（当地时间）'),
     field('arrival', '抵达时间（当地时间）'), field('duration', '预计耗时'),
   ],
-  point: [field('name', '点位名称'), field('location', '地点'), field('direction', '对应研究方向'), field('description', '详细介绍', 'textarea'), field('contact', '联系方式'), field('outreach', '当前外联进展', 'textarea'), field('confirmed', '外联完毕并确认', 'checkbox')],
+  point: [
+    field('name', '点位名称'), field('location', '地点'), field('direction', '对应研究方向'),
+    field('description', '详细介绍', 'textarea'), field('contact', '联系方式'),
+    field('outreachStatus', '外联状态', 'select', ['待确定', '联系中', '已外联成功']),
+    field('outreach', '当前外联进展', 'textarea'), field('confirmed', '到访已确认', 'checkbox'),
+  ],
   task: [field('task', '当前任务', 'textarea'), field('status', '完成进度', 'select', progress)],
   output: [field('name', '成果名称'), field('location', '点位 / 展示地点'), field('description', '主要内容', 'textarea'), field('group', '负责小组及负责人'), field('status', '推进状态', 'select', ['未开始', '资料收集', '制作中', '待交接', '已完成']), field('date', '计划完成时间'), field('handoff', '交接或合作对象'), field('handoffDate', '交接时间'), field('link', '文件位置或发布链接'), field('implementation', '实施 / 发布情况', 'textarea'), field('followup', '回访或反馈记录（时间、对象、成效）', 'textarea')],
 };
@@ -84,19 +89,25 @@ function editButton(record, label = '编辑') {
 const routeStops = [...document.querySelectorAll('#route tbody[data-public-preview] tr')].map(row => ({
   location: row.querySelector('th').textContent,
   origin: row.querySelector('[data-origin]')?.textContent ?? '',
+  date: row.querySelector('[data-date]').textContent,
 }));
 
+const pendingValues = new Set([undefined, null, '', '待定', '待确定', '待补充']);
+const valueOrDefault = (value, fallback = '') => pendingValues.has(value) ? fallback : value;
+
 function routeDetails(payload) {
-  const hasDetails = ['date', 'origin', 'transport', 'departure', 'arrival', 'duration', 'activity', 'group', 'next']
-    .some(key => payload[key] && !['待定', '待确定', '待补充'].includes(payload[key]));
+  const hasDetails = ['date', 'transport', 'departure', 'arrival', 'duration', 'activity', 'group', 'next']
+    .some(key => !pendingValues.has(payload[key])) || !pendingValues.has(payload.origin) && payload.origin !== 'Italy';
   const formerNames = {
     '米兰': 'Milan', '罗马': 'Rome', '泰尔莫利': 'Termoli', '加泰罗尼亚': 'Catalonia', '加泰罗尼亚大区': 'Catalonia',
     '意大利另一座城市': hasDetails ? 'Italy (city TBD)' : 'Rome',
-    '巴塞罗那': hasDetails ? 'Barcelona' : 'Catalonia',
+    '巴塞罗那': 'Barcelona',
+    'Catalonia': hasDetails ? 'Catalonia' : 'Barcelona',
   };
   const location = Object.hasOwn(formerNames, payload.location) ? formerNames[payload.location] : payload.location;
   const stop = routeStops.find(stop => stop.location === location);
-  return { ...payload, location, origin: payload.origin || stop?.origin || '' };
+  const origin = payload.origin === 'Italy' && !hasDetails ? '' : payload.origin;
+  return { ...payload, location, origin: valueOrDefault(origin, stop?.origin ?? ''), date: valueOrDefault(payload.date, stop?.date ?? '') };
 }
 
 function renderSchedule(records) {
@@ -116,20 +127,85 @@ function renderSchedule(records) {
   }).join('');
 }
 
+const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group')].map(group => ({
+  title: group.querySelector('h3').textContent,
+  entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
+    aliases: card.dataset.aliases.toLowerCase().split('|'),
+    links: [...card.querySelectorAll('.point-sources a')],
+    payload: {
+      catalogueKey: card.dataset.pointKey,
+      name: card.querySelector('.point-title').textContent,
+      location: card.querySelector('.point-location').textContent,
+      direction: card.querySelector('.point-direction').textContent,
+      description: card.querySelector('.point-desc').textContent,
+      outreachStatus: card.querySelector('.status').textContent,
+    },
+  })),
+}));
+const pointDefaults = pointGroups.flatMap(group => group.entries);
+
+function pointMatches(record, defaults) {
+  const { name, catalogueKey } = record.payload;
+  if (catalogueKey) return catalogueKey === defaults.payload.catalogueKey;
+  const normalized = (name ?? '').trim().toLowerCase();
+  return normalized !== '' && defaults.aliases.some(alias => normalized === alias ||
+    normalized.startsWith(alias + ' ') || normalized.startsWith(alias + '（') ||
+    normalized.startsWith(alias + '(') || (alias === '粮农组织' && normalized.startsWith(alias)));
+}
+
+function pointDetails(record, defaults) {
+  const current = record?.payload ?? {};
+  const initial = defaults?.payload ?? {};
+  const preferred = key => valueOrDefault(current[key], initial[key]);
+  return {
+    ...initial, ...current,
+    catalogueKey: initial.catalogueKey ?? current.catalogueKey,
+    name: current.name === '粮农组织相关机构或展厅' ? initial.name ?? current.name : current.name ?? initial.name,
+    location: preferred('location'), direction: preferred('direction'), description: preferred('description'),
+    outreachStatus: current.outreachStatus || (current.confirmed ? '已外联成功' : initial.outreachStatus),
+  };
+}
+
+function renderPoint(record, defaults) {
+  const p = pointDetails(record, defaults);
+  const flag = p.outreachStatus || '待确定';
+  const links = defaults?.links.map(link =>
+    '<a href="' + esc(link.href) + '" target="_blank" rel="noopener noreferrer">' + esc(link.textContent) + '</a>').join('');
+  const details = record
+    ? '<details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc preserve">' +
+      esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位或外联状态')
+    : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">填写外联与联系信息</button>';
+  return '<article class="point-card"><div class="point-top"><h4 class="point-title">' + esc(p.name) +
+    '</h4><div class="point-badges"><span class="status' + (flag === '已外联成功' ? ' status-success' : '') + '">' +
+    esc(flag) + '</span>' + (p.confirmed ? '<span class="status status-success">已确认到访</span>' : '') +
+    '</div></div><div class="point-meta"><div><span>地点</span><b class="preserve">' + esc(p.location || '待确定') +
+    '</b></div><div><span>联系方式</span><b class="preserve">' + esc(p.contact || '待补充') +
+    '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
+    '</b></div></div><p class="point-desc preserve">' + esc(p.description || '待补充') +
+    '</p>' + (links ? '<p class="point-sources">' + links + '</p>' : '') + details + '</article>';
+}
+
+function renderPoints(records) {
+  const used = new Set();
+  const sections = pointGroups.map(group => {
+    const cards = group.entries.map(defaults => {
+      const record = records.find(item => !used.has(item.id) && pointMatches(item, defaults));
+      if (record) used.add(record.id);
+      return renderPoint(record, defaults);
+    }).join('');
+    return '<section class="point-group"><h3>' + esc(group.title) + '</h3><div class="point-grid">' + cards + '</div></section>';
+  });
+  const more = records.filter(record => !used.has(record.id));
+  if (more.length) sections.push('<section class="point-group"><h3>其他队内点位</h3><div class="point-grid">' +
+    more.map(record => renderPoint(record)).join('') + '</div></section>');
+  $('pointGrid').innerHTML = sections.join('');
+}
+
 function render() {
   const expanded = new Set([...document.querySelectorAll('details[data-panel][open]')].map(el => el.dataset.panel));
   const ofKind = kind => workspace.records.filter(record => record.kind === kind);
   renderSchedule(ofKind('route'));
-  $('pointGrid').innerHTML = ofKind('point').map(record => {
-    const p = record.payload;
-    return '<article class="point-card"><div class="point-top"><h3>' + esc(p.name) + '</h3><span class="status">' +
-      (p.confirmed ? '已确定' : '待确定') + '</span></div><div class="point-meta"><div><span>地点</span><b>' + esc(p.location || '待确定') +
-      '</b></div><div><span>联系方式</span><b>' + esc(p.contact || '待补充') +
-      '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
-      '</b></div></div><p class="point-desc">' + esc(p.description || '待补充') +
-      '</p><details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc">' + esc(p.outreach || '待补充') +
-      '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位或外联状态') + '</article>';
-  }).join('');
+  renderPoints(ofKind('point'));
   $('teamRows').innerHTML = ofKind('task').sort((a, b) => a.payload.order - b.payload.order).map(record => {
     const p = record.payload;
     return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.role) + '<br>' + esc(p.group) + '</td><td class="preserve">' + esc(p.task || '待分配') +
@@ -224,8 +300,9 @@ function renderField(f, value, required = false) {
 }
 
 function openEditor(kind, record, category, defaults) {
-  edit = { kind, record, category };
-  const values = kind === 'route' ? routeDetails(record?.payload ?? defaults ?? {}) : record?.payload;
+  const values = kind === 'route' ? routeDetails(record?.payload ?? defaults ?? {})
+    : kind === 'point' ? pointDetails(record, defaults) : record?.payload;
+  edit = { kind, record, category, values };
   const signingIn = kind === 'login';
   $('dialogTitle').textContent = signingIn ? '输入访问码'
     : (record ? '更新' : '新增') + names[kind];
@@ -269,7 +346,7 @@ $('workspaceForm').addEventListener('submit', async event => {
       await api.unlock(data.get('code'));
       await connect();
     } else {
-      const payload = { ...record?.payload };
+      const payload = { ...active.values };
       if (category) payload.category = category;
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
       if ((kind === 'point' || kind === 'output') && !payload.name) throw new Error('请填写名称。');
@@ -307,9 +384,13 @@ document.addEventListener('click', event => {
   if (target.dataset.routeStop) {
     openEditor('route', undefined, undefined, routeStops.find(stop => stop.location === target.dataset.routeStop));
   }
+  if (target.dataset.pointStop) {
+    openEditor('point', undefined, undefined, pointDefaults.find(point => point.payload.catalogueKey === target.dataset.pointStop));
+  }
   if (id) {
     const record = workspace.records.find(r => r.id === id);
-    if (record) openEditor(record.kind, record);
+    if (record) openEditor(record.kind, record, undefined, record.kind === 'point'
+      ? pointDefaults.find(point => pointMatches(record, point)) : undefined);
   }
   if (file) run(target, async () => {
     const attachment = workspace.files.find(f => f.id === file);

@@ -138,6 +138,9 @@ details label { display: block; margin-top: 8px; }
 .map-termoli { --map-x: 59.52%; --map-y: 50.19%; }
 .map-catalonia { --map-x: 73.12%; --map-y: 30.05%; }
 .map-catalonia span { left: 0; transform: translate(-25%, calc(-100% - 5px)); }
+.map-catalonia::before { display: none; }
+.map-barcelona { --map-x: 75.96%; --map-y: 34.67%; }
+.map-barcelona span { left: 0; transform: translate(-32%, 7px); }
 .route-map-inset {
   position: absolute;
   top: 71.9%;
@@ -163,6 +166,22 @@ details label { display: block; margin-top: 8px; }
 }
 .schedule-table tbody tr:last-child th { border-bottom: 0; }
 .schedule-table tbody tr:nth-child(even) { background: #f9f8f2; }
+.point-group { margin-top: 28px; }
+.point-group > h3 { margin: 0 0 10px; color: var(--deep); font-size: 17px; }
+.point-group .point-grid { margin-top: 0; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.point-group .point-card { padding: 17px 20px; min-width: 0; }
+.point-group .point-top { align-items: flex-start; }
+.point-title { margin: 0; color: var(--deep); font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.point-preview > summary { list-style: none; }
+.point-preview > summary::-webkit-details-marker { display: none; }
+.point-preview > summary::before { content: '+'; flex: 0 0 auto; color: var(--moss); }
+.point-preview[open] > summary::before { content: '−'; }
+.point-preview .point-title { flex: 1; }
+.point-location, .point-direction { margin: 12px 0 0; color: var(--muted); font-size: 13px; white-space: pre-line; }
+.point-direction { margin-top: 4px; }
+.point-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+.status-success { color: var(--deep); background: #dceade; }
+.point-sources { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0; color: var(--moss); font-size: 12px; }
 .hero-orbit {
   position: relative;
   justify-self: center;
@@ -233,6 +252,7 @@ details label { display: block; margin-top: 8px; }
   .hero-copy h1 { font-size: min(78px, 23cqi); }
   .hero-orbit { width: min(100%, 340px); }
   .route-maps { grid-template-columns: 1fr; }
+  .point-group .point-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 400px) {
   .topbar .toolbar .button { padding-inline: 7px; }
