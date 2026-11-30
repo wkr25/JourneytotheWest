@@ -162,7 +162,9 @@ function pointDetails(record, defaults) {
     catalogueKey: initial.catalogueKey ?? current.catalogueKey,
     name: current.name === '粮农组织相关机构或展厅' ? initial.name ?? current.name : current.name ?? initial.name,
     location: preferred('location'), direction: preferred('direction'), description: preferred('description'),
-    outreachStatus: current.outreachStatus || (current.confirmed ? '已外联成功' : initial.outreachStatus),
+    outreachStatus: initial.catalogueKey === 'adi' && !current.catalogueKey
+      ? '已外联成功'
+      : current.outreachStatus || (current.confirmed ? '已外联成功' : initial.outreachStatus),
   };
 }
 
