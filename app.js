@@ -16,11 +16,12 @@ let replyTo = null;
 let toastTimer;
 
 const progress = ['未开始', '进行中', '待反馈', '已完成'];
-const outputs = {
-  report: ['6.1', '意大利、西班牙乡村产业链整体调研报告'],
-  station: ['6.2', '乡村振兴工作站点位专项方案手册'],
-  europe: ['6.3', '面向欧洲公众的乡村振兴成果展示与传播'],
-};
+const outputs = [...document.querySelectorAll('#outputs [data-output-category]')].map(card => ({
+  category: card.dataset.outputCategory,
+  number: card.querySelector('.output-index').textContent,
+  title: card.querySelector('h3').textContent,
+  description: card.querySelector('.output-desc').textContent,
+}));
 const names = { route: '行程', point: '点位', task: '任务', output: '成果' };
 const field = (key, label, type = 'text', options) => ({ key, label, type, options });
 const forms = {
@@ -132,6 +133,7 @@ const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group'
   entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
     aliases: card.dataset.aliases.toLowerCase().split('|'),
     links: [...card.querySelectorAll('.point-sources a')],
+    research: card.querySelector('.point-research')?.textContent,
     payload: {
       catalogueKey: card.dataset.pointKey,
       name: card.querySelector('.point-title').textContent,
@@ -184,7 +186,8 @@ function renderPoint(record, defaults) {
     '</b></div><div><span>联系方式</span><b class="preserve">' + esc(p.contact || '待补充') +
     '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
     '</b></div></div><p class="point-desc preserve">' + esc(p.description || '待补充') +
-    '</p>' + (links ? '<p class="point-sources">' + links + '</p>' : '') + details + '</article>';
+    '</p>' + (defaults?.research ? '<p class="point-research">' + esc(defaults.research) + '</p>' : '') +
+    (links ? '<p class="point-sources">' + links + '</p>' : '') + details + '</article>';
 }
 
 function renderPoints(records) {
@@ -215,16 +218,16 @@ function render() {
       '</summary><label>任务进度<select aria-label="' + esc(p.name) + '的任务进度" data-progress="' + esc(record.id) + '">' +
       choices(progress, p.status) + '</select></label></details></td><td>' + filesFor(record) + '</td></tr>';
   }).join('');
-  $('outputGrid').innerHTML = Object.entries(outputs).map(([group, [number, title]]) => {
-    const cards = ofKind('output').filter(record => record.payload.category === group).map(record => {
+  $('outputGrid').innerHTML = outputs.map(({ category, number, title, description }) => {
+    const cards = ofKind('output').filter(record => record.payload.category === category).map(record => {
       const p = record.payload;
       const info = forms.output.filter(f => f.key !== 'name' && p[f.key]).map(f =>
         '<dt>' + esc(f.label) + '</dt><dd>' + esc(p[f.key]) + '</dd>').join('');
       return '<div class="output-record"><h4>' + esc(p.name) + '</h4><dl>' + info + '</dl>' + editButton(record) + filesFor(record) + '</div>';
     }).join('');
-    return '<article class="output-card"><div class="output-index">' + number + '</div><div><h3>' + title +
-      '</h3>' + (cards || '<p class="output-desc">暂无成果记录。</p>') +
-      '<button class="button ghost chapter-action" data-add="output" data-category="' + group + '" type="button">新增成果</button></div></article>';
+    return '<article class="output-card"><div class="output-index">' + esc(number) + '</div><div><h3>' + esc(title) +
+      '</h3><p class="output-desc">' + esc(description) + '</p>' + (cards || '<p class="output-desc">暂无成果记录。</p>') +
+      '<button class="button ghost chapter-action" data-add="output" data-category="' + esc(category) + '" type="button">新增成果</button></div></article>';
   }).join('');
   renderMessages();
   document.querySelectorAll('details[data-panel]').forEach(el => { el.open = expanded.has(el.dataset.panel); });
