@@ -26,7 +26,7 @@ const names = { route: '行程', point: '点位', task: '任务', output: '成�
 const field = (key, label, type = 'text', options) => ({ key, label, type, options });
 const forms = {
   route: [
-    field('date', '日期'), field('origin', '出发地（英文）'), field('location', '目的地（英文）'),
+    field('date', '目的地调研日期'), field('origin', '出发地（英文）'), field('location', '目的地（英文）'),
     field('transport', '交通方式'), field('departure', '出发时间（当地时间）'),
     field('arrival', '抵达时间（当地时间）'), field('duration', '预计耗时'),
   ],
@@ -89,26 +89,46 @@ function editButton(record, label = '编辑') {
 
 const routeStops = [...document.querySelectorAll('#route tbody[data-public-preview] tr')].map(row => ({
   location: row.querySelector('th').textContent,
-  origin: row.querySelector('[data-origin]')?.textContent ?? '',
   date: row.querySelector('[data-date]').textContent,
+  origin: row.querySelector('[data-origin]').textContent,
+  transport: row.querySelector('[data-transport]').textContent,
+  departure: row.querySelector('[data-departure]').textContent,
+  arrival: row.querySelector('[data-arrival]').textContent,
 }));
 
 const pendingValues = new Set([undefined, null, '', '待定', '待确定', '待补充']);
 const valueOrDefault = (value, fallback = '') => pendingValues.has(value) ? fallback : value;
+const formerRouteDates = {
+  Milan: '1 月 18–22 日',
+  Termoli: '1 月 22–23 日',
+  Rome: '1 月 23–25 日',
+  Barcelona: '1 月 25–29 日',
+};
 
 function routeDetails(payload) {
-  const hasDetails = ['date', 'transport', 'departure', 'arrival', 'duration', 'activity', 'group', 'next']
-    .some(key => !pendingValues.has(payload[key])) || !pendingValues.has(payload.origin) && payload.origin !== 'Italy';
+  const hasDetails = ['transport', 'departure', 'arrival', 'duration', 'activity', 'group', 'next']
+    .some(key => !pendingValues.has(payload[key])) ||
+    valueOrDefault(payload.date) !== '' && payload.date !== formerRouteDates.Barcelona ||
+    valueOrDefault(payload.origin) !== '' && payload.origin !== 'Italy';
   const formerNames = {
     '米兰': 'Milan', '罗马': 'Rome', '泰尔莫利': 'Termoli', '加泰罗尼亚': 'Catalonia', '加泰罗尼亚大区': 'Catalonia',
     '意大利另一座城市': hasDetails ? 'Italy (city TBD)' : 'Rome',
-    '巴塞罗那': 'Barcelona',
+    '巴塞罗那': 'Barcelona', '北京': 'Beijing',
     'Catalonia': hasDetails ? 'Catalonia' : 'Barcelona',
   };
   const location = Object.hasOwn(formerNames, payload.location) ? formerNames[payload.location] : payload.location;
   const stop = routeStops.find(stop => stop.location === location);
   const origin = payload.origin === 'Italy' && !hasDetails ? '' : payload.origin;
-  return { ...payload, location, origin: valueOrDefault(origin, stop?.origin ?? ''), date: valueOrDefault(payload.date, stop?.date ?? '') };
+  const date = payload.date === formerRouteDates[location] ? '' : payload.date;
+  return {
+    ...payload,
+    location,
+    date: valueOrDefault(date, stop?.date),
+    origin: valueOrDefault(origin, stop?.origin),
+    transport: valueOrDefault(payload.transport, stop?.transport),
+    departure: valueOrDefault(payload.departure, stop?.departure),
+    arrival: valueOrDefault(payload.arrival, stop?.arrival),
+  };
 }
 
 function renderSchedule(records) {
