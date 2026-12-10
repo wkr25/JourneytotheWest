@@ -158,6 +158,7 @@ function renderSchedule(records) {
 
 const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group')].map(group => ({
   title: group.dataset.memberTitle || group.querySelector('h3').textContent,
+  relationship: group.querySelector('[data-point-map]')?.outerHTML || '',
   entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
     coverTitle: card.dataset.aliases.split('|')[0],
     aliases: card.dataset.aliases.toLowerCase().split('|'),
@@ -170,6 +171,7 @@ const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group'
       direction: card.querySelector('.point-direction').textContent,
       description: card.querySelector('.point-desc').textContent,
       outreachStatus: card.querySelector('.status').textContent,
+      contact: card.dataset.contact || '',
     },
   })),
 }));
@@ -267,7 +269,8 @@ function renderPoints(records) {
       if (record) used.add(record.id);
       return renderPointCard(record, defaults);
     }).join('');
-    return '<section class="point-group"><h3>' + esc(group.title) + '</h3><div class="point-grid">' + cards + '</div></section>';
+    return '<section class="point-group"><h3>' + esc(group.title) + '</h3>' +
+      group.relationship + '<div class="point-grid">' + cards + '</div></section>';
   });
   const more = records.filter(record => !used.has(record.id));
   if (more.length) sections.push('<section class="point-group"><h3>其他队内点位</h3><div class="point-grid">' +
@@ -478,7 +481,17 @@ $('cancelReply').addEventListener('click', resetReply);
 
 document.addEventListener('click', event => {
   const target = event.target.closest('button');
-  if (!member || !target) return;
+  if (!target) return;
+  if (target.dataset.viewPoint && !member) {
+    const catalogueKey = target.dataset.viewPoint.replace(/^catalogue:/, '');
+    const preview = document.querySelector('#pointCatalogue [data-point-key="' + CSS.escape(catalogueKey) + '"]');
+    if (preview) {
+      preview.open = true;
+      preview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return;
+  }
+  if (!member) return;
   if (target.dataset.viewPoint) {
     const point = pointsByKey.get(target.dataset.viewPoint);
     if (!point) return;
