@@ -6,7 +6,7 @@
   <meta name="description" content="清华大学自动化系2027年寒假实践支队“有点意西”工作手册">
   <meta name="robots" content="noindex">
   <title>有点意西｜支队工作手册</title>
-  <link rel="stylesheet" href="styles.css?v=research-1207">
+  <link rel="stylesheet" href="styles.css?v=point-cards">
 </head>
 <body>
   <div class="site-shell">
@@ -152,7 +152,7 @@
         <div class="section-heading"><span class="chapter">04</span><div><p class="eyebrow">FIELD POINTS</p><h2>调研点位</h2></div></div>
         <p class="section-lead">点位按驻点城市整理。外联成功表示已建立联系，具体到访以对方确认为准。</p>
         <div id="pointCatalogue" data-public-preview>
-          <section class="point-group" data-point-group="outreach">
+          <section class="point-group" data-point-group="outreach" data-member-title="全国性协会">
             <h3>已外联成功</h3>
             <div class="point-grid">
               <details class="point-card point-preview" data-point-key="adi" data-aliases="ADI|Associazione Nazionale Alberghi Diffusi|Associazione Alberghi Diffusi|意大利分散式酒店协会">
@@ -418,6 +418,15 @@ Borgotufi 位于 Via Borgo Tufi 80</p>
     <footer class="footer"><span>有点意西 · 清华大学自动化系 2027 寒假实践</span><span>工作手册 v0.5</span></footer>
   </div>
 
+  <dialog id="pointDialog" aria-labelledby="pointDialogTitle">
+    <header class="point-dialog-head">
+      <button class="icon-button" type="button" id="closePointDialog" aria-label="关闭点位详情" autofocus>×</button>
+      <h3 id="pointDialogTitle"></h3>
+      <div id="pointDialogBadges"></div>
+    </header>
+    <div id="pointDialogFields"></div>
+  </dialog>
+
   <dialog id="workspaceDialog" aria-labelledby="dialogTitle">
     <form id="workspaceForm">
       <div class="dialog-head"><h3 id="dialogTitle"></h3><button class="icon-button" type="button" id="closeDialog" aria-label="关闭">×</button></div>
@@ -428,6 +437,6 @@ Borgotufi 位于 Via Borgo Tufi 80</p>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="workspace-config.js"></script>
-  <script type="module" src="app.js?v=itinerary-v05"></script>
+  <script type="module" src="app.js?v=point-cards"></script>
 </body>
 </html>

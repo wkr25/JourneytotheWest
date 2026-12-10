@@ -1,4 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
+import { pointPhotos } from './point-covers/photos.js';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -7,11 +8,15 @@ const api = config?.url && config.publicKey
 const $ = id => document.getElementById(id);
 const status = $('connectionStatus');
 const dialog = $('workspaceDialog');
+const pointDialog = $('pointDialog');
+const pointGrid = $('pointGrid');
+const pointsByKey = new Map();
 const blank = () => ({ records: [], files: [], messages: [] });
 let workspace = blank();
 let member;
 let refresh;
 let edit;
+let openPointKey;
 let replyTo = null;
 let toastTimer;
 
@@ -35,6 +40,7 @@ const forms = {
     field('description', '详细介绍', 'textarea'), field('contact', '联系方式'),
     field('outreachStatus', '外联状态', 'select', ['待确定', '联系中', '已外联成功']),
     field('outreach', '当前外联进展', 'textarea'), field('confirmed', '到访已确认', 'checkbox'),
+    field('coverPhoto', '封面照片 HTTPS 地址（可选）', 'url'),
   ],
   task: [field('task', '当前任务', 'textarea'), field('status', '完成进度', 'select', progress)],
   output: [field('name', '成果名称'), field('location', '点位 / 展示地点'), field('description', '主要内容', 'textarea'), field('group', '负责小组及负责人'), field('status', '推进状态', 'select', ['未开始', '资料收集', '制作中', '待交接', '已完成']), field('date', '计划完成时间'), field('handoff', '交接或合作对象'), field('handoffDate', '交接时间'), field('link', '文件位置或发布链接'), field('implementation', '实施 / 发布情况', 'textarea'), field('followup', '回访或反馈记录（时间、对象、成效）', 'textarea')],
@@ -47,10 +53,12 @@ function esc(value) {
 }
 
 function toast(text) {
-  $('toast').textContent = text;
-  $('toast').classList.add('show');
+  const notification = $('toast');
+  (pointDialog.open ? pointDialog : document.body).append(notification);
+  notification.textContent = text;
+  notification.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 4200);
+  toastTimer = setTimeout(() => notification.classList.remove('show'), 4200);
 }
 
 function visibility() {
@@ -149,8 +157,9 @@ function renderSchedule(records) {
 }
 
 const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group')].map(group => ({
-  title: group.querySelector('h3').textContent,
+  title: group.dataset.memberTitle || group.querySelector('h3').textContent,
   entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
+    coverTitle: card.dataset.aliases.split('|')[0],
     aliases: card.dataset.aliases.toLowerCase().split('|'),
     links: [...card.querySelectorAll('.point-sources a')],
     research: card.querySelector('.point-research')?.textContent,
@@ -190,40 +199,86 @@ function pointDetails(record, defaults) {
   };
 }
 
-function renderPoint(record, defaults) {
-  const p = pointDetails(record, defaults);
-  const flag = p.outreachStatus || '待确定';
+function pointPhotoUrl(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function pointBadges(p) {
+  const badge = (text, complete) => '<span class="status ' + (complete ? 'status-success' : 'status-pending') + '">' +
+    (complete ? '<span aria-hidden="true">✓</span>' : '<span aria-hidden="true">○</span>') + esc(text) + '</span>';
+  const outreach = p.outreachStatus === '联系中' ? '外联联系中' : p.outreachStatus || '待确定';
+  return '<span class="point-badges">' +
+    badge(outreach === '待确定' ? '外联待确定' : outreach, outreach === '已外联成功') +
+    badge(p.confirmed ? '已确认到访' : '到访待确认', p.confirmed) + '</span>';
+}
+
+function renderPointCard(record, defaults) {
+  const point = pointDetails(record, defaults);
+  const key = defaults ? 'catalogue:' + point.catalogueKey : 'record:' + record.id;
+  const coverTitle = defaults && (point.name === defaults.payload.name || !record?.payload.catalogueKey)
+    ? defaults.coverTitle : point.name;
+  const customPhoto = pointPhotoUrl(point.coverPhoto);
+  const photo = customPhoto ? undefined : pointPhotos[defaults?.payload.catalogueKey];
+  const image = customPhoto || (photo ? 'point-covers/' + point.catalogueKey + '.webp' : '');
+  pointsByKey.set(key, { record, defaults, point, photo });
+  return '<button class="point-cover" type="button" data-view-point="' + esc(key) + '" aria-haspopup="dialog">' +
+    (image ? '<img class="point-cover-photo" src="' + esc(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
+    '<span class="point-cover-title">' + esc(coverTitle) + '</span>' + pointBadges(point) +
+    '<span class="point-cover-arrow" aria-hidden="true">↗</span></button>';
+}
+
+function renderPointDetails({ record, defaults, point: p, photo }) {
+  $('pointDialogTitle').textContent = p.name;
+  $('pointDialogBadges').innerHTML = pointBadges(p);
   const links = defaults?.links.map(link =>
     '<a href="' + esc(link.href) + '" target="_blank" rel="noopener noreferrer">' + esc(link.textContent) + '</a>').join('');
   const details = record
     ? '<details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc preserve">' +
       esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位或外联状态')
     : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">填写外联与联系信息</button>';
-  return '<article class="point-card"><div class="point-top"><h4 class="point-title">' + esc(p.name) +
-    '</h4><div class="point-badges"><span class="status' + (flag === '已外联成功' ? ' status-success' : '') + '">' +
-    esc(flag) + '</span>' + (p.confirmed ? '<span class="status status-success">已确认到访</span>' : '') +
-    '</div></div><div class="point-meta"><div><span>地点</span><b class="preserve">' + esc(p.location || '待确定') +
+  const credit = photo ? '<p class="point-photo-credit">封面 · ' + esc(photo.place) + ' · <a href="' + esc(photo.source) +
+    '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a> · <a href="' + esc(photo.licenseUrl) +
+    '" target="_blank" rel="noopener noreferrer">' + esc(photo.license) + '</a> · 经裁切与虚化</p>' : '';
+  $('pointDialogFields').innerHTML = '<div class="point-meta"><div><span>地点</span><b class="preserve">' + esc(p.location || '待确定') +
     '</b></div><div><span>联系方式</span><b class="preserve">' + esc(p.contact || '待补充') +
     '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
     '</b></div></div><p class="point-desc preserve">' + esc(p.description || '待补充') +
     '</p>' + (defaults?.research ? '<p class="point-research">' + esc(defaults.research) + '</p>' : '') +
-    (links ? '<p class="point-sources">' + links + '</p>' : '') + details + '</article>';
+    (links ? '<p class="point-sources">' + links + '</p>' : '') + details + credit;
+}
+
+function focusPointCard(key) {
+  pointGrid.querySelector('[data-view-point="' + CSS.escape(key) + '"]')?.focus({ preventScroll: true });
 }
 
 function renderPoints(records) {
+  const focusedKey = document.activeElement?.dataset.viewPoint;
+  pointsByKey.clear();
   const used = new Set();
   const sections = pointGroups.map(group => {
     const cards = group.entries.map(defaults => {
       const record = records.find(item => !used.has(item.id) && pointMatches(item, defaults));
       if (record) used.add(record.id);
-      return renderPoint(record, defaults);
+      return renderPointCard(record, defaults);
     }).join('');
     return '<section class="point-group"><h3>' + esc(group.title) + '</h3><div class="point-grid">' + cards + '</div></section>';
   });
   const more = records.filter(record => !used.has(record.id));
   if (more.length) sections.push('<section class="point-group"><h3>其他队内点位</h3><div class="point-grid">' +
-    more.map(record => renderPoint(record)).join('') + '</div></section>');
-  $('pointGrid').innerHTML = sections.join('');
+    more.map(record => renderPointCard(record)).join('') + '</div></section>');
+  pointGrid.innerHTML = sections.join('');
+  if (focusedKey) focusPointCard(focusedKey);
+  if (pointDialog.open) {
+    const active = pointsByKey.get(openPointKey);
+    if (active) renderPointDetails(active);
+    else pointDialog.close();
+  }
 }
 
 function render() {
@@ -274,8 +329,8 @@ function sync({ automatic = false, again = false } = {}) {
   refresh = api.load().then(data => {
     if (member !== current) return;
     workspace = data;
-    // Avoid replacing the upload or dropdown that a member is interacting with.
-    if (!automatic || (!dialog.open && !document.activeElement?.matches('[data-upload], [data-progress]'))) render();
+    // Keep active forms, point details and file controls in place during background sync.
+    if (!automatic || (!dialog.open && !pointDialog.open && !document.activeElement?.matches('[data-upload], [data-progress]'))) render();
     status.textContent = current.display_name + ' · 已连接 · ' + readableTime(Date.now());
   }).catch(error => {
     if (member !== current) return;
@@ -293,6 +348,7 @@ function sync({ automatic = false, again = false } = {}) {
 function clearWorkspace() {
   member = null;
   workspace = blank();
+  if (pointDialog.open) pointDialog.close();
   render();
   visibility();
   if (dialog.open) dialog.close();
@@ -375,6 +431,7 @@ $('workspaceForm').addEventListener('submit', async event => {
       if (category) payload.category = category;
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
       if ((kind === 'point' || kind === 'output') && !payload.name) throw new Error('请填写名称。');
+      if (kind === 'point' && payload.coverPhoto && !pointPhotoUrl(payload.coverPhoto)) throw new Error('封面照片地址须以 HTTPS 开头。');
       if (kind === 'route' && !payload.location) throw new Error('请填写城市或地区。');
       await api.saveRecord(kind, payload, record);
       toast('已保存到队内协作空间。');
@@ -393,7 +450,25 @@ $('workspaceForm').addEventListener('submit', async event => {
 
 for (const id of ['closeDialog', 'cancelDialog']) $(id).addEventListener('click', () => dialog.close());
 dialog.addEventListener('cancel', event => { if ($('dialogSubmit').disabled) event.preventDefault(); });
-dialog.addEventListener('close', () => { $('dialogFields').replaceChildren(); });
+dialog.addEventListener('close', () => {
+  $('dialogFields').replaceChildren();
+  if (pointDialog.open && !pointDialog.contains(document.activeElement)) $('closePointDialog').focus();
+});
+$('closePointDialog').addEventListener('click', () => pointDialog.close());
+pointDialog.addEventListener('close', () => {
+  if (pointDialog.open) return;
+  $('pointDialogFields').replaceChildren();
+  const notification = $('toast');
+  if (pointDialog.contains(notification)) {
+    notification.classList.remove('show');
+    document.body.append(notification);
+  }
+  if (member && openPointKey) focusPointCard(openPointKey);
+  openPointKey = undefined;
+});
+pointGrid.addEventListener('error', event => {
+  if (event.target.matches('.point-cover-photo')) event.target.hidden = true;
+}, true);
 $('loginButton').addEventListener('click', () => openEditor('login'));
 $('refreshButton').addEventListener('click', () => sync());
 $('logoutButton').addEventListener('click', event => run(event.currentTarget, async () => {
@@ -404,6 +479,15 @@ $('cancelReply').addEventListener('click', resetReply);
 document.addEventListener('click', event => {
   const target = event.target.closest('button');
   if (!member || !target) return;
+  if (target.dataset.viewPoint) {
+    const point = pointsByKey.get(target.dataset.viewPoint);
+    if (!point) return;
+    openPointKey = target.dataset.viewPoint;
+    renderPointDetails(point);
+    pointDialog.showModal();
+    pointDialog.scrollTop = 0;
+    return;
+  }
   const { add, edit: id, file, reply } = target.dataset;
   if (add) openEditor(add, undefined, target.dataset.category);
   if (target.dataset.routeStop) {
