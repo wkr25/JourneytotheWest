@@ -235,6 +235,53 @@ details label { display: block; margin-top: 8px; }
 .point-sources { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0; color: var(--moss); font-size: 12px; }
 .point-badges .status { gap: 4px; }
 .point-badges .status-pending { color: #624423; background: #fff1db; }
+.point-contact { margin: 7px 0 0; color: var(--muted); font-size: 12px; white-space: pre-line; }
+.leader-map {
+  margin: 14px 0 19px;
+  padding: clamp(15px, 2.6vw, 24px);
+  border: 1px solid rgba(49, 91, 77, .17);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eef1e8, #f7f2e6 70%, #ece8dc);
+  box-shadow: 0 9px 28px rgba(29, 40, 37, .055);
+}
+.leader-map-heading { margin: 0 0 16px; }
+.leader-kicker { display: block; margin-bottom: 5px; color: var(--coral); font-size: 10px; font-weight: 700; letter-spacing: .15em; }
+.leader-map-heading > strong { display: block; color: var(--deep); font: clamp(20px, 2.4vw, 27px)/1.15 Georgia, "Noto Serif SC", serif; }
+.leader-map-heading > p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.leader-context { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.leader-node {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  padding: 13px 15px;
+  border: 1px solid rgba(49, 91, 77, .2);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .88);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+.leader-node:hover { transform: translateY(-2px); border-color: var(--moss); box-shadow: 0 7px 18px rgba(29, 40, 37, .09); }
+.leader-node:focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
+.leader-node-label { color: var(--coral); font-size: 10px; font-weight: 700; letter-spacing: .035em; }
+.leader-node strong { color: var(--deep); font-size: 16px; line-height: 1.25; }
+.leader-node > span:last-child { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.leader-context-link { display: grid; align-content: center; gap: 5px; color: var(--moss); text-align: center; }
+.leader-context-link::before, .leader-context-link::after { height: 1px; background: rgba(49, 91, 77, .38); content: ""; }
+.leader-context-link span { font-size: 9px; line-height: 1.45; }
+.leader-connector { display: grid; justify-items: center; gap: 5px; color: var(--moss); text-align: center; }
+.leader-connector::before { width: 1px; height: 16px; background: rgba(49, 91, 77, .45); content: ""; }
+.leader-connector span { padding: 3px 9px; border-radius: 99px; background: rgba(255, 253, 248, .78); font-size: 10px; line-height: 1.45; }
+.leader-local, .leader-project, .leader-example { width: min(100%, 650px); margin-inline: auto; }
+.leader-local { border-color: rgba(49, 91, 77, .45); background: #dfe9dd; text-align: center; align-items: center; }
+.leader-project { background: #fff8e9; border-color: rgba(199, 151, 67, .4); text-align: center; align-items: center; }
+.leader-example { background: #fffdf8; border-left: 3px solid var(--coral); text-align: center; align-items: center; }
+.leader-map-note { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.65; text-align: center; }
 @font-face {
   font-family: "Instrument Serif";
   src: url("point-covers/instrument-serif.woff2") format("woff2");
@@ -346,6 +393,16 @@ details label { display: block; margin-top: 8px; }
   .point-cover-arrow { top: 7px; right: 7px; width: 22px; height: 22px; }
   .point-dialog-head { padding-left: 16px; }
   #pointDialogFields { padding-inline: 16px; }
+}
+@media (max-width: 560px) {
+  .leader-context { grid-template-columns: 1fr; gap: 8px; }
+  .leader-context-link { grid-template-columns: 1fr; gap: 4px; }
+  .leader-context-link::before, .leader-context-link::after { display: none; }
+  .leader-context-link::before { display: block; width: 1px; height: 9px; margin: 0 auto; }
+  .leader-node { padding: 12px; }
+  .leader-node strong { font-size: 15px; }
+  .leader-connector span { max-width: 100%; }
+  .leader-map-note { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .point-cover-photo { transition: none; }
