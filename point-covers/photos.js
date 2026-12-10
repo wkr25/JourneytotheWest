@@ -25,4 +25,8 @@ export const pointPhotos = {
   "arca": {"place": "Torelló 镇景", "author": "Teogomez", "source": "https://commons.wikimedia.org/wiki/File:Torello_2.jpg", "license": "CC0", "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
   "cal-rural": {"place": "Cal Pons 纺织厂、工人住宅与教堂", "author": "Quimpuig12", "source": "https://commons.wikimedia.org/wiki/File:Col%C3%B2nia_Pons.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
   "viure-a-vallcebre": {"place": "Vallcebre 与周边山地景观", "author": "Masquer11", "source": "https://commons.wikimedia.org/wiki/File:20251011_Vallcebre_3.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"},
+  "uoc-rural": {"place": "Bot, Terra Alta · UOC Rural 研究样本村", "author": "Josepgesti", "source": "https://commons.wikimedia.org/wiki/File:Vista_del_poble_de_Bot.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"},
+  "mon-sant-benet": {"place": "Món Sant Benet 本笃会修道院入口", "author": "Jordiferrer", "source": "https://commons.wikimedia.org/wiki/File:M%C3%B3n_Sant_Benet_-_Entrada.JPG", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
+  "fundacio-alicia": {"place": "Fundació Alícia · 研究厨房", "author": "Fundació Alícia", "source": "https://commons.wikimedia.org/wiki/File:Cuina_cient%C3%ADfica_005.JPG", "license": "Public domain", "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"},
+  "mercabarna": {"place": "Mercabarna 批发市场园区", "author": "Jorge Franganillo", "source": "https://commons.wikimedia.org/wiki/File:Mercabarna_(51332154164).jpg", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0"},
 };

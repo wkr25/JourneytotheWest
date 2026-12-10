@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=points-1211';
+import { pointPhotos } from './point-covers/photos.js?v=points-1211c';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -158,7 +158,7 @@ function renderSchedule(records) {
 
 const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group')].map(group => ({
   title: group.dataset.memberTitle || group.querySelector('h3').textContent,
-  relationship: group.querySelector('[data-point-map]')?.outerHTML || '',
+  relationship: [...group.querySelectorAll('[data-point-map]')].map(map => map.outerHTML).join(''),
   entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
     coverTitle: card.dataset.aliases.split('|')[0],
     aliases: card.dataset.aliases.toLowerCase().split('|'),

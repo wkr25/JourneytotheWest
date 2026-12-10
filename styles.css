@@ -282,6 +282,22 @@ details label { display: block; margin-top: 8px; }
 .leader-project { background: #fff8e9; border-color: rgba(199, 151, 67, .4); text-align: center; align-items: center; }
 .leader-example { background: #fffdf8; border-left: 3px solid var(--coral); text-align: center; align-items: center; }
 .leader-map-note { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.65; text-align: center; }
+.catalonia-study-axis {
+  margin: 13px 0 19px;
+  padding: clamp(15px, 2.3vw, 22px);
+  border: 1px solid rgba(49, 91, 77, .15);
+  border-radius: 13px;
+  background: linear-gradient(120deg, #edf0e9, #f8f4ea 70%, #eee8dc);
+}
+.study-axis-heading { margin-bottom: 12px; }
+.study-axis-heading > strong { display: block; color: var(--deep); font: clamp(19px, 2.2vw, 24px)/1.2 Georgia, "Noto Serif SC", serif; }
+.study-axis-heading > p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.study-axis-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.study-axis-node { width: 100%; min-height: 112px; }
+.study-axis-site { display: grid; gap: 6px; align-content: stretch; padding: 9px; border: 1px dashed rgba(49, 91, 77, .33); border-radius: 11px; background: rgba(255, 253, 248, .54); }
+.study-axis-site-label { color: var(--moss); font-size: 9px; line-height: 1.4; text-align: center; }
+.study-axis-site .study-axis-node { min-height: 91px; padding: 10px 12px; }
+.study-axis-note { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
 @font-face {
   font-family: "Instrument Serif";
   src: url("point-covers/instrument-serif.woff2") format("woff2");
@@ -403,6 +419,10 @@ details label { display: block; margin-top: 8px; }
   .leader-node strong { font-size: 15px; }
   .leader-connector span { max-width: 100%; }
   .leader-map-note { text-align: left; }
+}
+@media (max-width: 800px) {
+  .study-axis-grid { grid-template-columns: 1fr; }
+  .study-axis-node, .study-axis-site .study-axis-node { min-height: 90px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .point-cover-photo { transition: none; }
