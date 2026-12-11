@@ -249,20 +249,21 @@ function pointDetails(record, defaults) {
   const current = record?.payload ?? {};
   const initial = defaults?.payload ?? {};
   const preferred = key => valueOrDefault(current[key], initial[key]);
+  const savedDetails = !initial.catalogueKey || Number(current.pointDetailsVersion) >= 2;
   const visitDecision = current.visitDecision ?? (current.confirmed ? '已确认到访' :
     initial.visitDecision || '待确认');
-  const savedDescription = preferred('description');
-  const description = /^\s*已建立联系[，。.]?/.test(savedDescription)
-    ? initial.description || savedDescription.replace(/^\s*已建立联系[，。.]\s*/, '')
-    : savedDescription;
   return {
     ...initial, ...current,
     catalogueKey: initial.catalogueKey ?? current.catalogueKey,
     name: current.name === '粮农组织相关机构或展厅' || current.name === '清华大学米兰基地'
       ? initial.name ?? current.name : current.name ?? initial.name,
-    location: preferred('location'), direction: preferred('direction'), description,
-    research: Object.hasOwn(current, 'research') ? current.research : initial.research,
-    resourceLinks: Object.hasOwn(current, 'resourceLinks') ? current.resourceLinks : initial.resourceLinks,
+    location: savedDetails ? preferred('location') : initial.location || current.location,
+    contact: savedDetails ? preferred('contact') : initial.contact || current.contact,
+    direction: savedDetails ? preferred('direction') : initial.direction || current.direction,
+    description: savedDetails ? preferred('description') : initial.description ||
+      String(current.description ?? '').replace(/^\s*已建立联系[，。.]\s*/, ''),
+    research: savedDetails ? (current.research ?? initial.research) : initial.research ?? current.research,
+    resourceLinks: savedDetails ? (current.resourceLinks ?? initial.resourceLinks) : initial.resourceLinks ?? current.resourceLinks,
     owner: current.owner || initial.owner,
     visitDecision,
     visitDate: preferred('visitDate') || '未确定',
@@ -320,6 +321,15 @@ function parsePointResourceLinks(value) {
   });
 }
 
+function cleanPointContact(value) {
+  const sourceLabels = /^(?:官网|协会官网|政府官网|联系页|联系方式|堆肥项目|市场介绍|罗马办公室|总部联系页|MuNe 预约|Rebecco Farm|Oltrepò 联系页|合作社介绍|ADI 档案|酒店官网|市场联系|专业参访|园区官网|预约联系|研究网络联系页|CatCentral 项目介绍|Cal Rural 项目官网|本地农民通道|果蔬中央市场|地方产业与饮食文化|2021–2025 创新成果)$/i;
+  return String(value ?? '').split(/\r?\n/).map(line => line.trim()).filter(line => {
+    if (sourceLabels.test(line)) return false;
+    return true;
+  }).map(line => line.replace(/\s*(?:\/|·)\s*(?:官网|联系页|市场介绍|罗马办公室|协会官网|政府官网|ADI 档案|合作社介绍|专业参访|预约联系)$/i, '').trim())
+    .filter(Boolean).join('\n');
+}
+
 function pointResourceIcon(link) {
   return '<a class="point-resource-icon" href="' + esc(link.href) +
     '" target="_blank" rel="noopener noreferrer" aria-label="打开' + esc(link.label) +
@@ -345,7 +355,7 @@ function renderPointCard(record, defaults) {
 
 function renderPointDetails({ record, defaults, point: p, photo }) {
   $('pointDialogTitle').textContent = p.name;
-  const links = parsePointResourceLinks(p.resourceLinks || defaults?.payload.resourceLinks)
+  const links = parsePointResourceLinks(p.resourceLinks)
     .map(pointResourceIcon).join('');
   $('pointDialogBadges').innerHTML = '<div class="point-status-row">' + pointBadges(p) +
     '<nav class="point-resource-links" aria-label="点位官网与相关资料">' + links + '</nav></div>';
@@ -359,7 +369,7 @@ function renderPointDetails({ record, defaults, point: p, photo }) {
   const owner = ownerProfiles[p.owner];
   const ownerField = owner ? pointOwnerBadge(p.owner) + '<span>' + esc(owner.name) + '</span>' : '未分配';
   const visitDate = p.visitDate || '未确定';
-  const contactLines = String(p.contact || '暂无公开联系方式').split(/\r?\n/).map(line =>
+  const contactLines = String(cleanPointContact(p.contact) || '暂无公开联系方式').split(/\r?\n/).map(line =>
     '<span>' + esc(line) + '</span>').join('');
   $('pointDialogFields').innerHTML = '<div class="point-meta point-meta-grid">' +
     '<div class="point-meta-time"><span>时间</span><b>' + esc(visitDate) + '</b></div>' +
@@ -582,6 +592,7 @@ $('workspaceForm').addEventListener('submit', async event => {
       if (category) payload.category = category;
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
       if (kind === 'point') {
+        payload.pointDetailsVersion = 2;
         payload.owner = ownerKeyFromName(payload.owner);
         if (payload.visitDate === '其他日期') {
           payload.visitDate = payload.visitDateCustom || '未确定';
