@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=points-1211d';
+import { pointPhotos } from './point-covers/photos.js?v=points-v06';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
