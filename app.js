@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=outreach-v06';
+import { pointPhotos } from './point-covers/photos.js?v=details-v06';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -21,6 +21,11 @@ let replyTo = null;
 let toastTimer;
 
 const progress = ['未开始', '进行中', '待反馈', '已完成'];
+const visitDateOptions = ['未确定', ...Array.from({ length: 12 }, (_, index) => {
+  const day = String(index + 19).padStart(2, '0');
+  return '1.' + day;
+}), '其他日期'];
+const visitPeriodOptions = ['未确定', '上午', '下午', '晚上', '全天'];
 const outputs = [...document.querySelectorAll('#outputs [data-output-category]')].map(card => ({
   category: card.dataset.outputCategory,
   number: card.querySelector('.output-index').textContent,
@@ -36,13 +41,17 @@ const forms = {
     field('arrival', '抵达时间（当地时间）'), field('duration', '预计耗时'),
   ],
   point: [
-    field('name', '点位名称'), field('location', '地点'), field('direction', '对应研究方向'),
-    field('description', '详细介绍', 'textarea'), field('contact', '联系方式'),
-    field('owner', '外联负责人', 'select', ['孟特拉', '雷壬午', '贾志俊', '秦子涵']),
+    field('name', '点位名称'), field('visitDate', '到访日期', 'select', visitDateOptions),
+    field('visitPeriod', '到访时段', 'select', visitPeriodOptions),
+    field('visitDateCustom', '其他日期（选“其他日期”时填写）'),
+    field('location', '地点'), field('contact', '联系方式', 'textarea'),
+    field('owner', '外联负责人', 'select', ['未分配', '孟特拉', '雷壬午', '贾志俊', '秦子涵']),
+    field('direction', '对应研究方向'), field('description', '点位介绍', 'textarea'),
+    field('research', '计划调研方向', 'textarea'),
     field('outreachStatus', '外联状态', 'select', ['待确定', '联系中', '已外联成功']),
     field('outreach', '当前外联进展', 'textarea'),
     field('visitDecision', '到访安排', 'select', ['待确认', '已确认到访', '确认不到访']),
-    field('visitDate', '确认到访时间'),
+    field('resourceLinks', '官网与资料链接（名称 | HTTPS 链接，每行一条）', 'textarea'),
     field('coverPhoto', '封面照片 HTTPS 地址（可选）', 'url'),
   ],
   task: [field('task', '当前任务', 'textarea'), field('status', '完成进度', 'select', progress)],
@@ -180,7 +189,7 @@ const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-sourc
       aliases: card.dataset.aliases.toLowerCase().split('|'),
       coverTitle: card.dataset.aliases.split('|')[0],
       links: [...card.querySelectorAll('.point-sources a')],
-      research: card.querySelector('.point-research')?.textContent,
+      research: card.querySelector('.point-research')?.textContent.replace(/^本轮调研：\s*/, ''),
       sortName: card.dataset.sortName || name,
       region: card.dataset.region,
       payload: {
@@ -189,8 +198,11 @@ const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-sourc
         location: card.querySelector('.point-location').textContent,
         direction: card.querySelector('.point-direction').textContent,
         description: card.querySelector('.point-desc').textContent,
+        research: card.querySelector('.point-research')?.textContent.replace(/^本轮调研：\s*/, '') || '',
         outreachStatus: card.querySelector('.status').textContent,
         contact: card.dataset.contact || '',
+        resourceLinks: [...card.querySelectorAll('.point-sources a')]
+          .map(link => link.textContent.trim() + ' | ' + link.href).join('\n'),
         owner: card.dataset.owner,
         visitDecision: card.dataset.visitDecision ||
           (card.querySelector('.status').textContent === '已外联成功' && card.dataset.pointKey === 'adi'
@@ -239,15 +251,21 @@ function pointDetails(record, defaults) {
   const preferred = key => valueOrDefault(current[key], initial[key]);
   const visitDecision = current.visitDecision ?? (current.confirmed ? '已确认到访' :
     initial.visitDecision || '待确认');
+  const savedDescription = preferred('description');
+  const description = /^\s*已建立联系[，。.]?/.test(savedDescription)
+    ? initial.description || savedDescription.replace(/^\s*已建立联系[，。.]\s*/, '')
+    : savedDescription;
   return {
     ...initial, ...current,
     catalogueKey: initial.catalogueKey ?? current.catalogueKey,
     name: current.name === '粮农组织相关机构或展厅' || current.name === '清华大学米兰基地'
       ? initial.name ?? current.name : current.name ?? initial.name,
-    location: preferred('location'), direction: preferred('direction'), description: preferred('description'),
+    location: preferred('location'), direction: preferred('direction'), description,
+    research: Object.hasOwn(current, 'research') ? current.research : initial.research,
+    resourceLinks: Object.hasOwn(current, 'resourceLinks') ? current.resourceLinks : initial.resourceLinks,
     owner: current.owner || initial.owner,
     visitDecision,
-    visitDate: preferred('visitDate'),
+    visitDate: preferred('visitDate') || '未确定',
     confirmed: visitDecision === '已确认到访',
     outreachStatus: initial.catalogueKey === 'adi' && !current.catalogueKey
       ? '已外联成功'
@@ -287,6 +305,27 @@ function ownerKeyFromName(value) {
   return Object.entries(ownerProfiles).find(([, profile]) => profile.name === value)?.[0] || value;
 }
 
+function parsePointResourceLinks(value) {
+  return String(value ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).flatMap(line => {
+    const separator = line.lastIndexOf(' | ');
+    if (separator <= 0) return [];
+    const label = line.slice(0, separator).trim();
+    const href = line.slice(separator + 3).trim();
+    try {
+      const url = new URL(href);
+      return label && url.protocol === 'https:' ? [{ label, href: url.href }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function pointResourceIcon(link) {
+  return '<a class="point-resource-icon" href="' + esc(link.href) +
+    '" target="_blank" rel="noopener noreferrer" aria-label="打开' + esc(link.label) +
+    '" title="' + esc(link.label) + '"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11 3h6v6M17 3l-8 8"/><path d="M15 11v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
+}
+
 function renderPointCard(record, defaults) {
   const point = pointDetails(record, defaults);
   const key = defaults ? 'catalogue:' + point.catalogueKey : 'record:' + record.id;
@@ -299,32 +338,38 @@ function renderPointCard(record, defaults) {
   return '<button class="point-cover" type="button" data-view-point="' + esc(key) + '" aria-haspopup="dialog">' +
     (image ? '<img class="point-cover-photo" src="' + esc(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
     pointOwnerBadge(point.owner) + '<span class="point-cover-title">' + esc(coverTitle) + '</span>' + pointBadges(point) +
-    (point.visitDecision === '已确认到访' && point.visitDate
+    (point.visitDecision === '已确认到访' && point.visitDate && point.visitDate !== '未确定'
       ? '<span class="point-visit-date">' + esc(point.visitDate) + '</span>' : '') +
     '<span class="point-cover-arrow" aria-hidden="true">↗</span></button>';
 }
 
 function renderPointDetails({ record, defaults, point: p, photo }) {
   $('pointDialogTitle').textContent = p.name;
-  $('pointDialogBadges').innerHTML = pointBadges(p);
-  const links = defaults?.links.map(link =>
-    '<a href="' + esc(link.href) + '" target="_blank" rel="noopener noreferrer">' + esc(link.textContent) + '</a>').join('');
+  const links = parsePointResourceLinks(p.resourceLinks || defaults?.payload.resourceLinks)
+    .map(pointResourceIcon).join('');
+  $('pointDialogBadges').innerHTML = '<div class="point-status-row">' + pointBadges(p) +
+    '<nav class="point-resource-links" aria-label="点位官网与相关资料">' + links + '</nav></div>';
   const details = record
     ? '<details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc preserve">' +
-      esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位或外联状态')
+      esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位与外联状态')
     : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">填写外联与联系信息</button>';
   const credit = photo ? '<p class="point-photo-credit">封面 · ' + esc(photo.place) + ' · <a href="' + esc(photo.source) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a> · <a href="' + esc(photo.licenseUrl) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.license) + '</a> · 经裁切与虚化</p>' : '';
   const owner = ownerProfiles[p.owner];
-  const ownerField = owner ? '<div><span>外联负责人</span><b class="point-owner-detail">' +
-    pointOwnerBadge(p.owner) + '<span>' + esc(owner.name) + '</span></b></div>' : '';
-  $('pointDialogFields').innerHTML = '<div class="point-meta"><div><span>地点</span><b class="preserve">' + esc(p.location || '待确定') +
-    '</b></div><div><span>联系方式</span><b class="preserve">' + esc(p.contact || '待补充') +
-    '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
-    '</b></div>' + ownerField + '</div><p class="point-desc preserve">' + esc(p.description || '待补充') +
-    '</p>' + (defaults?.research ? '<p class="point-research">' + esc(defaults.research) + '</p>' : '') +
-    (links ? '<p class="point-sources">' + links + '</p>' : '') + details + credit;
+  const ownerField = owner ? pointOwnerBadge(p.owner) + '<span>' + esc(owner.name) + '</span>' : '未分配';
+  const visitDate = p.visitDate || '未确定';
+  const contactLines = String(p.contact || '暂无公开联系方式').split(/\r?\n/).map(line =>
+    '<span>' + esc(line) + '</span>').join('');
+  $('pointDialogFields').innerHTML = '<div class="point-meta point-meta-grid">' +
+    '<div class="point-meta-time"><span>时间</span><b>' + esc(visitDate) + '</b></div>' +
+    '<div class="point-meta-contact"><span>联系方式</span><b class="point-meta-detail">' + contactLines + '</b></div>' +
+    '<div class="point-meta-location"><span>地点</span><b class="preserve">' + esc(p.location || '未确定') + '</b></div>' +
+    '<div class="point-meta-owner"><span>外联负责人</span><b class="point-owner-detail">' + ownerField + '</b></div>' +
+    '</div><div class="point-brief"><div class="point-brief-section"><span>点位介绍</span><p class="preserve">' +
+    esc(p.description || '待补充') + '</p></div><div class="point-brief-section"><span>计划调研方向 · ' +
+    esc(p.direction || '待补充') + '</span><p class="preserve">' + esc(p.research || '待补充') +
+    '</p></div></div>' + details + credit;
 }
 
 function focusPointCard(key) {
@@ -458,6 +503,21 @@ function renderField(f, value, required = false) {
 function openEditor(kind, record, category, defaults) {
   const values = kind === 'route' ? routeDetails(record?.payload ?? defaults ?? {})
     : kind === 'point' ? pointDetails(record, defaults) : record?.payload;
+  if (kind === 'point') {
+    const visit = String(values.visitDate || '未确定').match(/^(\d{1,2}\.\d{1,2})\s*(上午|下午|晚上|全天)?$/);
+    if (visit && visitDateOptions.includes(visit[1])) {
+      values.visitDate = visit[1];
+      values.visitPeriod = visit[2] || '未确定';
+      values.visitDateCustom = '';
+    } else if (values.visitDate === '未确定') {
+      values.visitPeriod = '未确定';
+      values.visitDateCustom = '';
+    } else {
+      values.visitDateCustom = values.visitDate;
+      values.visitDate = '其他日期';
+      values.visitPeriod = '未确定';
+    }
+  }
   edit = { kind, record, category, values };
   const signingIn = kind === 'login';
   $('dialogTitle').textContent = signingIn ? '输入访问码'
@@ -467,9 +527,24 @@ function openEditor(kind, record, category, defaults) {
   $('dialogFields').innerHTML = fields.map(f => renderField(f,
     f.key === 'owner' ? ownerProfiles[values?.owner]?.name ?? values?.owner : values?.[f.key], signingIn || f.key === 'name' ||
     (kind === 'route' && f.key === 'location'))).join('');
+  if (kind === 'point') syncCustomVisitDateField();
   $('dialogError').textContent = '';
   dialog.showModal();
 }
+
+function syncCustomVisitDateField() {
+  const date = $('dialogFields').querySelector('[name="visitDate"]');
+  const custom = $('dialogFields').querySelector('[name="visitDateCustom"]');
+  if (!date || !custom) return;
+  const label = custom.closest('label');
+  const useCustomDate = date.value === '其他日期';
+  label.hidden = !useCustomDate;
+  custom.required = useCustomDate;
+}
+
+$('dialogFields').addEventListener('change', event => {
+  if (event.target.matches('[name="visitDate"]')) syncCustomVisitDateField();
+});
 
 function resetReply() {
   replyTo = null;
@@ -508,10 +583,21 @@ $('workspaceForm').addEventListener('submit', async event => {
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
       if (kind === 'point') {
         payload.owner = ownerKeyFromName(payload.owner);
+        if (payload.visitDate === '其他日期') {
+          payload.visitDate = payload.visitDateCustom || '未确定';
+        } else if (payload.visitDate !== '未确定' && payload.visitPeriod !== '未确定') {
+          payload.visitDate += ' ' + payload.visitPeriod;
+        } else if (payload.visitDate !== '未确定' && payload.visitPeriod === '全天') {
+          payload.visitDate += ' 全天';
+        }
+        delete payload.visitPeriod;
+        delete payload.visitDateCustom;
         payload.confirmed = payload.visitDecision === '已确认到访';
       }
       if ((kind === 'point' || kind === 'output') && !payload.name) throw new Error('请填写名称。');
       if (kind === 'point' && payload.coverPhoto && !pointPhotoUrl(payload.coverPhoto)) throw new Error('封面照片地址须以 HTTPS 开头。');
+      if (kind === 'point' && payload.resourceLinks.split(/\r?\n/).some(line => line.trim() &&
+        !parsePointResourceLinks(line.trim()).length)) throw new Error('链接请按“名称 | HTTPS 链接”填写，每行一条。');
       if (kind === 'route' && !payload.location) throw new Error('请填写城市或地区。');
       await api.saveRecord(kind, payload, record);
       toast('已保存到队内协作空间。');

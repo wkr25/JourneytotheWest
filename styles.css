@@ -443,6 +443,37 @@ details label { display: block; margin-top: 8px; }
 #pointDialogFields .point-meta b { overflow-wrap: anywhere; }
 #pointDialogFields details, #pointDialogFields > .text-button { margin-top: 9px; }
 .point-photo-credit { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
+#pointDialogBadges { margin-top: 10px; }
+.point-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.point-resource-links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.point-resource-icon {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid rgba(49, 91, 77, .16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .76);
+  color: var(--moss);
+  transition: background .18s ease, transform .18s ease, border-color .18s ease;
+}
+.point-resource-icon:hover { transform: translateY(-1px); border-color: var(--moss); background: #fff; }
+.point-resource-icon:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.point-resource-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+#pointDialogFields .point-meta-grid { grid-template-areas: "time contact" "location owner"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 22px; }
+.point-meta-time { grid-area: time; }
+.point-meta-contact { grid-area: contact; }
+.point-meta-location { grid-area: location; }
+.point-meta-owner { grid-area: owner; }
+.point-meta-grid > div { min-width: 0; }
+.point-meta-grid .point-meta-owner b { display: flex; align-items: center; gap: 8px; }
+.point-meta-detail { white-space: pre-line; }
+#pointDialogFields .point-meta-detail > span { display: block; margin-top: 2px; color: var(--ink); font-size: 13px; font-weight: 600; }
+.point-brief { margin: 19px 0 16px; padding: 17px 18px; border-left: 3px solid var(--moss); background: #edf1e9; color: var(--ink); }
+.point-brief-section + .point-brief-section { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(49, 91, 77, .15); }
+.point-brief-section > span { display: block; margin-bottom: 4px; color: var(--moss); font-size: 11px; font-weight: 700; letter-spacing: .035em; }
+.point-brief-section > p { margin: 0; font-size: 13px; line-height: 1.75; }
+#pointDialogFields > details { margin-top: 10px; }
 #pointDialog .toast {
   position: sticky;
   bottom: 10px;
@@ -468,6 +499,8 @@ details label { display: block; margin-top: 8px; }
   .point-visit-date { top: 8px; left: 43px; max-width: calc(100% - 76px); padding-inline: 6px; font-size: 9px; }
   .point-dialog-head { padding-left: 16px; }
   #pointDialogFields { padding-inline: 16px; }
+  #pointDialogFields .point-meta-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "time" "contact" "location" "owner"; gap: 10px; }
+  .point-brief { padding: 14px; }
 }
 @media (max-width: 560px) {
   .leader-context { grid-template-columns: 1fr; gap: 8px; }
