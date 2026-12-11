@@ -330,6 +330,61 @@ details label { display: block; margin-top: 8px; }
   cursor: pointer;
 }
 .point-cover:focus-visible { outline: 3px solid var(--moss); outline-offset: 3px; }
+.point-owner {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 11px;
+  display: block;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 249, 236, .94);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 9px rgba(11, 20, 16, .36);
+}
+.point-owner img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.point-cover .point-owner + .point-cover-title { padding-top: 3px; }
+.point-visit-date {
+  position: absolute;
+  top: 12px;
+  left: 51px;
+  max-width: calc(100% - 88px);
+  overflow: hidden;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 249, 236, .45);
+  border-radius: 999px;
+  background: rgba(20, 31, 26, .7);
+  color: #fff8eb;
+  font-size: 10px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status-declined { color: #6a332c; background: #f1ddd4; }
+.point-cover .status-declined { color: #fff1e9; background: #70463f; }
+.point-owner-detail { display: inline-flex; align-items: center; gap: 7px; }
+.point-owner-detail .point-owner { position: static; flex: 0 0 auto; width: 26px; height: 26px; border-color: var(--line); box-shadow: none; }
+.point-source-bank { display: none !important; }
+.research-section { background: #f4f1e9; }
+.research-section .section-heading { margin-bottom: 20px; }
+.research-intro { margin: -4px 0 28px; color: var(--muted); font-size: 13px; }
+.research-region-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.research-region {
+  min-width: 0;
+  padding: 17px 19px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .73);
+}
+.research-region > .label { color: var(--coral); font-size: 10px; letter-spacing: .11em; }
+.research-region > h3 { margin: 4px 0 7px; color: var(--deep); font: 21px/1.2 Georgia, "Noto Serif SC", serif; }
+.research-region > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.research-region-catalonia { grid-column: 1 / -1; padding: 22px 24px; }
+.research-region-catalonia > h3 { font-size: 25px; margin-bottom: 7px; }
+.research-region-catalonia > .leader-map { margin-top: 23px; }
+.research-region-catalonia > .catalonia-study-axis { margin-bottom: 0; }
 .point-cover-photo, .point-cover::after {
   position: absolute;
   inset: 0;
@@ -399,6 +454,8 @@ details label { display: block; margin-top: 8px; }
 @media (max-width: 800px) {
   #pointGrid .point-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .point-cover { min-height: 145px; }
+  .research-region-grid { grid-template-columns: 1fr; }
+  .research-region-catalonia { grid-column: auto; }
 }
 @media (max-width: 480px) {
   #pointGrid .point-grid { gap: 9px; }
@@ -407,6 +464,8 @@ details label { display: block; margin-top: 8px; }
   .point-cover .point-badges { gap: 4px; }
   .point-cover .point-badges .status { height: 19px; padding-inline: 5px; font-size: 10px; }
   .point-cover-arrow { top: 7px; right: 7px; width: 22px; height: 22px; }
+  .point-owner { top: 7px; left: 8px; width: 28px; height: 28px; }
+  .point-visit-date { top: 8px; left: 43px; max-width: calc(100% - 76px); padding-inline: 6px; font-size: 9px; }
   .point-dialog-head { padding-left: 16px; }
   #pointDialogFields { padding-inline: 16px; }
 }
@@ -574,7 +633,6 @@ details label { display: block; margin-top: 8px; }
 .leader-network { --node-photo: url("point-covers/arca.webp"); }
 .leader-local { --node-photo: url("point-covers/adr-catcentral.webp"); }
 .leader-project { --node-photo: url("point-covers/cal-rural.webp"); }
-.leader-example { --node-photo: url("point-covers/viure-a-vallcebre.webp"); }
 .study-axis-grid .leader-node:first-child { --node-photo: url("point-covers/uoc-rural.webp"); }
 .study-axis-grid > .leader-node:last-child { --node-photo: url("point-covers/mercabarna.webp"); }
 .study-axis-site .leader-node:first-of-type { --node-photo: url("point-covers/mon-sant-benet.webp"); }

@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=points-v06';
+import { pointPhotos } from './point-covers/photos.js?v=outreach-v06';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -38,8 +38,11 @@ const forms = {
   point: [
     field('name', '点位名称'), field('location', '地点'), field('direction', '对应研究方向'),
     field('description', '详细介绍', 'textarea'), field('contact', '联系方式'),
+    field('owner', '外联负责人', 'select', ['孟特拉', '雷壬午', '贾志俊', '秦子涵']),
     field('outreachStatus', '外联状态', 'select', ['待确定', '联系中', '已外联成功']),
-    field('outreach', '当前外联进展', 'textarea'), field('confirmed', '到访已确认', 'checkbox'),
+    field('outreach', '当前外联进展', 'textarea'),
+    field('visitDecision', '到访安排', 'select', ['待确认', '已确认到访', '确认不到访']),
+    field('visitDate', '确认到访时间'),
     field('coverPhoto', '封面照片 HTTPS 地址（可选）', 'url'),
   ],
   task: [field('task', '当前任务', 'textarea'), field('status', '完成进度', 'select', progress)],
@@ -156,26 +159,70 @@ function renderSchedule(records) {
   }).join('');
 }
 
-const pointGroups = [...document.querySelectorAll('#pointCatalogue .point-group')].map(group => ({
-  title: group.dataset.memberTitle || group.querySelector('h3').textContent,
-  relationship: [...group.querySelectorAll('[data-point-map]')].map(map => map.outerHTML).join(''),
-  entries: [...group.querySelectorAll('[data-point-key]')].map(card => ({
-    coverTitle: card.dataset.aliases.split('|')[0],
-    aliases: card.dataset.aliases.toLowerCase().split('|'),
-    links: [...card.querySelectorAll('.point-sources a')],
-    research: card.querySelector('.point-research')?.textContent,
-    payload: {
-      catalogueKey: card.dataset.pointKey,
-      name: card.querySelector('.point-title').textContent,
-      location: card.querySelector('.point-location').textContent,
-      direction: card.querySelector('.point-direction').textContent,
-      description: card.querySelector('.point-desc').textContent,
-      outreachStatus: card.querySelector('.status').textContent,
-      contact: card.dataset.contact || '',
-    },
-  })),
+const ownerProfiles = {
+  meng: { name: '孟特拉', image: 'owner-meng.webp' },
+  lei: { name: '雷壬午', image: 'owner-lei.webp' },
+  jia: { name: '贾志俊', image: 'owner-jia.webp' },
+  qin: { name: '秦子涵', image: 'owner-qin.webp' },
+};
+const pointRegionGroups = [
+  { key: 'outreach', title: '大型组织' },
+  { key: 'milan', title: 'Milan 与 Lombardy' },
+  { key: 'termoli', title: 'Termoli 与 Molise' },
+  { key: 'rome', title: 'Rome 与 Lazio' },
+  { key: 'barcelona', title: 'Barcelona 与 Catalonia' },
+];
+const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-source-bank [data-point-key]')]
+  .map(card => {
+    const name = card.querySelector('.point-title').textContent;
+    return {
+      card,
+      aliases: card.dataset.aliases.toLowerCase().split('|'),
+      coverTitle: card.dataset.aliases.split('|')[0],
+      links: [...card.querySelectorAll('.point-sources a')],
+      research: card.querySelector('.point-research')?.textContent,
+      sortName: card.dataset.sortName || name,
+      region: card.dataset.region,
+      payload: {
+        catalogueKey: card.dataset.pointKey,
+        name,
+        location: card.querySelector('.point-location').textContent,
+        direction: card.querySelector('.point-direction').textContent,
+        description: card.querySelector('.point-desc').textContent,
+        outreachStatus: card.querySelector('.status').textContent,
+        contact: card.dataset.contact || '',
+        owner: card.dataset.owner,
+        visitDecision: card.dataset.visitDecision ||
+          (card.querySelector('.status').textContent === '已外联成功' && card.dataset.pointKey === 'adi'
+            ? '已确认到访' : '待确认'),
+        visitDate: card.dataset.visitDate || '',
+      },
+    };
+  });
+const pointGroups = pointRegionGroups.map(group => ({
+  ...group,
+  entries: pointEntries.filter(entry => entry.region === group.key)
+    .sort((a, b) => a.sortName.localeCompare(b.sortName, 'en', { sensitivity: 'base' })),
 }));
 const pointDefaults = pointGroups.flatMap(group => group.entries);
+
+function preparePublicPointCatalogue() {
+  const catalogue = $('pointCatalogue');
+  const fragment = document.createDocumentFragment();
+  for (const group of pointGroups) {
+    if (!group.entries.length) continue;
+    const section = document.createElement('section');
+    section.className = 'point-group';
+    const heading = document.createElement('h3');
+    heading.textContent = group.title;
+    const grid = document.createElement('div');
+    grid.className = 'point-grid';
+    for (const entry of group.entries) grid.append(entry.card);
+    section.append(heading, grid);
+    fragment.append(section);
+  }
+  catalogue.replaceChildren(fragment);
+}
 
 function pointMatches(record, defaults) {
   const { name, catalogueKey } = record.payload;
@@ -190,11 +237,18 @@ function pointDetails(record, defaults) {
   const current = record?.payload ?? {};
   const initial = defaults?.payload ?? {};
   const preferred = key => valueOrDefault(current[key], initial[key]);
+  const visitDecision = current.visitDecision ?? (current.confirmed ? '已确认到访' :
+    initial.visitDecision || '待确认');
   return {
     ...initial, ...current,
     catalogueKey: initial.catalogueKey ?? current.catalogueKey,
-    name: current.name === '粮农组织相关机构或展厅' ? initial.name ?? current.name : current.name ?? initial.name,
+    name: current.name === '粮农组织相关机构或展厅' || current.name === '清华大学米兰基地'
+      ? initial.name ?? current.name : current.name ?? initial.name,
     location: preferred('location'), direction: preferred('direction'), description: preferred('description'),
+    owner: current.owner || initial.owner,
+    visitDecision,
+    visitDate: preferred('visitDate'),
+    confirmed: visitDecision === '已确认到访',
     outreachStatus: initial.catalogueKey === 'adi' && !current.catalogueKey
       ? '已外联成功'
       : current.outreachStatus || (current.confirmed ? '已外联成功' : initial.outreachStatus),
@@ -215,9 +269,22 @@ function pointBadges(p) {
   const badge = (text, complete) => '<span class="status ' + (complete ? 'status-success' : 'status-pending') + '">' +
     (complete ? '<span aria-hidden="true">✓</span>' : '<span aria-hidden="true">○</span>') + esc(text) + '</span>';
   const outreach = p.outreachStatus === '联系中' ? '外联联系中' : p.outreachStatus || '待确定';
+  const visit = p.visitDecision === '确认不到访'
+    ? '<span class="status status-declined"><span aria-hidden="true">×</span>确认不到访</span>'
+    : badge(p.visitDecision === '已确认到访' ? '已确认到访' : '到访待确认', p.visitDecision === '已确认到访');
   return '<span class="point-badges">' +
     badge(outreach === '待确定' ? '外联待确定' : outreach, outreach === '已外联成功') +
-    badge(p.confirmed ? '已确认到访' : '到访待确认', p.confirmed) + '</span>';
+    visit + '</span>';
+}
+
+function pointOwnerBadge(ownerKey) {
+  const owner = ownerProfiles[ownerKey];
+  return owner ? '<span class="point-owner" role="img" aria-label="外联负责人：' + esc(owner.name) +
+    '"><img src="point-covers/' + esc(owner.image) + '" alt=""></span>' : '';
+}
+
+function ownerKeyFromName(value) {
+  return Object.entries(ownerProfiles).find(([, profile]) => profile.name === value)?.[0] || value;
 }
 
 function renderPointCard(record, defaults) {
@@ -231,7 +298,9 @@ function renderPointCard(record, defaults) {
   pointsByKey.set(key, { record, defaults, point, photo });
   return '<button class="point-cover" type="button" data-view-point="' + esc(key) + '" aria-haspopup="dialog">' +
     (image ? '<img class="point-cover-photo" src="' + esc(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-    '<span class="point-cover-title">' + esc(coverTitle) + '</span>' + pointBadges(point) +
+    pointOwnerBadge(point.owner) + '<span class="point-cover-title">' + esc(coverTitle) + '</span>' + pointBadges(point) +
+    (point.visitDecision === '已确认到访' && point.visitDate
+      ? '<span class="point-visit-date">' + esc(point.visitDate) + '</span>' : '') +
     '<span class="point-cover-arrow" aria-hidden="true">↗</span></button>';
 }
 
@@ -247,10 +316,13 @@ function renderPointDetails({ record, defaults, point: p, photo }) {
   const credit = photo ? '<p class="point-photo-credit">封面 · ' + esc(photo.place) + ' · <a href="' + esc(photo.source) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a> · <a href="' + esc(photo.licenseUrl) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.license) + '</a> · 经裁切与虚化</p>' : '';
+  const owner = ownerProfiles[p.owner];
+  const ownerField = owner ? '<div><span>外联负责人</span><b class="point-owner-detail">' +
+    pointOwnerBadge(p.owner) + '<span>' + esc(owner.name) + '</span></b></div>' : '';
   $('pointDialogFields').innerHTML = '<div class="point-meta"><div><span>地点</span><b class="preserve">' + esc(p.location || '待确定') +
     '</b></div><div><span>联系方式</span><b class="preserve">' + esc(p.contact || '待补充') +
     '</b></div><div><span>对应研究方向</span><b>' + esc(p.direction || '待补充') +
-    '</b></div></div><p class="point-desc preserve">' + esc(p.description || '待补充') +
+    '</b></div>' + ownerField + '</div><p class="point-desc preserve">' + esc(p.description || '待补充') +
     '</p>' + (defaults?.research ? '<p class="point-research">' + esc(defaults.research) + '</p>' : '') +
     (links ? '<p class="point-sources">' + links + '</p>' : '') + details + credit;
 }
@@ -270,7 +342,7 @@ function renderPoints(records) {
       return renderPointCard(record, defaults);
     }).join('');
     return '<section class="point-group"><h3>' + esc(group.title) + '</h3>' +
-      group.relationship + '<div class="point-grid">' + cards + '</div></section>';
+      '<div class="point-grid">' + cards + '</div></section>';
   });
   const more = records.filter(record => !used.has(record.id));
   if (more.length) sections.push('<section class="point-group"><h3>其他队内点位</h3><div class="point-grid">' +
@@ -392,7 +464,8 @@ function openEditor(kind, record, category, defaults) {
     : (record ? '更新' : '新增') + names[kind];
   $('dialogSubmit').textContent = signingIn ? '进入协作' : '保存';
   const fields = signingIn ? [field('code', '支队访问码', 'password')] : forms[kind];
-  $('dialogFields').innerHTML = fields.map(f => renderField(f, values?.[f.key], signingIn || f.key === 'name' ||
+  $('dialogFields').innerHTML = fields.map(f => renderField(f,
+    f.key === 'owner' ? ownerProfiles[values?.owner]?.name ?? values?.owner : values?.[f.key], signingIn || f.key === 'name' ||
     (kind === 'route' && f.key === 'location'))).join('');
   $('dialogError').textContent = '';
   dialog.showModal();
@@ -433,6 +506,10 @@ $('workspaceForm').addEventListener('submit', async event => {
       const payload = { ...active.values };
       if (category) payload.category = category;
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
+      if (kind === 'point') {
+        payload.owner = ownerKeyFromName(payload.owner);
+        payload.confirmed = payload.visitDecision === '已确认到访';
+      }
       if ((kind === 'point' || kind === 'output') && !payload.name) throw new Error('请填写名称。');
       if (kind === 'point' && payload.coverPhoto && !pointPhotoUrl(payload.coverPhoto)) throw new Error('封面照片地址须以 HTTPS 开头。');
       if (kind === 'route' && !payload.location) throw new Error('请填写城市或地区。');
@@ -582,6 +659,7 @@ $('boardForm').addEventListener('submit', event => {
   });
 });
 
+preparePublicPointCatalogue();
 visibility();
 if (api?.hasSession()) connect().catch(error => { visibility(); status.textContent = error.message; });
 setInterval(() => { if (!document.hidden) sync({ automatic: true }); }, 20000);
