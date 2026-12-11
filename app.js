@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=details-v06';
+import { pointPhotos } from './point-covers/photos.js?v=details-v06-2';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -352,7 +352,7 @@ function renderPointDetails({ record, defaults, point: p, photo }) {
   const details = record
     ? '<details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc preserve">' +
       esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位与外联状态')
-    : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">填写外联与联系信息</button>';
+    : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">更新点位与外联状态</button>';
   const credit = photo ? '<p class="point-photo-credit">封面 · ' + esc(photo.place) + ' · <a href="' + esc(photo.source) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a> · <a href="' + esc(photo.licenseUrl) +
     '" target="_blank" rel="noopener noreferrer">' + esc(photo.license) + '</a> · 经裁切与虚化</p>' : '';
