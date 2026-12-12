@@ -1,4 +1,5 @@
 export const pointPhotos = {
+  "mas-les-vinyes": {"place": "农场所在的 Sant Martí d’Albars 镇", "author": "EliziR", "source": "https://commons.wikimedia.org/wiki/File:Sant_Mart%C3%AD_d%27Albars_(juny_2011)_-_panoramio.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
   "adi": {"place": "Santo Stefano di Sessanio 山村（分散式酒店案例）", "author": "Ra Boe", "source": "https://commons.wikimedia.org/wiki/File:Santo_Stefano_di_Sessanio_2008_by-RaBoe_01.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
   "tsinghua-milan": {"place": "米兰理工大学 Bovisa 校区", "author": "Neq00", "source": "https://commons.wikimedia.org/wiki/File:Politecnico_di_Milano_Bovisa_6.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"},
   "porta-romana": {"place": "Porta Romana 地区地标", "author": "Saggittarius A", "source": "https://commons.wikimedia.org/wiki/File:Milano_-_Porta_Romana_-_2021.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"},
