@@ -1,5 +1,5 @@
 import { createWorkspaceApi } from './workspace-api.js?v=access-code';
-import { pointPhotos } from './point-covers/photos.js?v=mas-les-vinyes';
+import { pointPhotos } from './point-covers/photos.js?v=point-covers-v06';
 
 const config = window.HANDBOOK_CONFIG;
 const api = config?.url && config.publicKey
@@ -408,8 +408,9 @@ function renderPointDetails({ record, defaults, point: p, photo }) {
       esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位与外联状态')
     : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">更新点位与外联状态</button>';
   const credit = photo ? '<p class="point-photo-credit">封面 · ' + esc(photo.place) + ' · <a href="' + esc(photo.source) +
-    '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a> · <a href="' + esc(photo.licenseUrl) +
-    '" target="_blank" rel="noopener noreferrer">' + esc(photo.license) + '</a> · 经裁切与虚化</p>' : '';
+    '" target="_blank" rel="noopener noreferrer">' + esc(photo.author) + '</a>' +
+    (photo.licenseUrl ? ' · <a href="' + esc(photo.licenseUrl) + '" target="_blank" rel="noopener noreferrer">' +
+      esc(photo.license) + '</a>' : '') + ' · 经裁切与虚化</p>' : '';
   const owner = ownerProfiles[p.owner];
   const ownerField = owner ? pointOwnerBadge(p.owner) + '<span>' + esc(owner.name) + '</span>' : '未分配';
   const visitDate = p.visitDate || '未确定';

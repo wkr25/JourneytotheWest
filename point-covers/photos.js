@@ -1,4 +1,9 @@
 export const pointPhotos = {
+  "espigoladors": {"place": "Espigoladors 田间余收活动", "author": "Fundació Espigoladors", "source": "https://espigoladors.cat/en/"},
+  "ifad": {"place": "罗马南郊 Decima Malafede 自然保护区（农业主题配图）", "author": "Mac", "source": "https://commons.wikimedia.org/wiki/File:Roma-parco_decimamalafede06.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"},
+  "sapienza-re-place": {"place": "罗马第一大学主校区航拍", "author": "Sapienza Università di Roma", "source": "https://www.uniroma1.it/it/pagina-strutturale/contatti"},
+  "ismea": {"place": "ISMEA 农产品市场监测的果树主题照片", "author": "ISMEA Mercati", "source": "https://www.ismeamercati.it/"},
+  "unidroit": {"place": "UNIDROIT 罗马总部 Villa Aldobrandini", "author": "UNIDROIT", "source": "https://www.unidroit.org/about-unidroit/"},
   "mas-les-vinyes": {"place": "农场所在的 Sant Martí d’Albars 镇", "author": "EliziR", "source": "https://commons.wikimedia.org/wiki/File:Sant_Mart%C3%AD_d%27Albars_(juny_2011)_-_panoramio.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
   "adi": {"place": "Santo Stefano di Sessanio 山村（分散式酒店案例）", "author": "Ra Boe", "source": "https://commons.wikimedia.org/wiki/File:Santo_Stefano_di_Sessanio_2008_by-RaBoe_01.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"},
   "tsinghua-milan": {"place": "米兰理工大学 Bovisa 校区", "author": "Neq00", "source": "https://commons.wikimedia.org/wiki/File:Politecnico_di_Milano_Bovisa_6.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"},
