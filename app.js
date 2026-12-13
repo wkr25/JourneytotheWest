@@ -26,6 +26,25 @@ const visitDateOptions = ['未确定', ...Array.from({ length: 12 }, (_, index) 
   return '1.' + day;
 }), '其他日期'];
 const visitPeriodOptions = ['未确定', '上午', '下午', '晚上', '全天'];
+const pointRegionGroups = [
+  { key: 'milan', title: 'Milan 与 Lombardy' },
+  { key: 'termoli', title: 'Termoli 与 Molise' },
+  { key: 'rome', title: 'Rome 与 Lazio' },
+  { key: 'barcelona', title: 'Barcelona 与 Catalonia' },
+];
+const pointTierGroups = [
+  { key: 'international', title: '国际组织' },
+  { key: 'regional', title: '大型地方组织' },
+  { key: 'academic-public', title: '大学和政府机关' },
+  { key: 'field', title: '农庄与公园' },
+];
+const pointProgressGroups = [
+  { key: 0, title: '确认到访' },
+  { key: 1, title: '外联成功但未确认到访' },
+  { key: 2, title: '外联未成功' },
+  { key: 3, title: '确认不到访' },
+];
+let pointSortMode = 'region';
 const outputs = [...document.querySelectorAll('#outputs [data-output-category]')].map(card => ({
   category: card.dataset.outputCategory,
   number: card.querySelector('.output-index').textContent,
@@ -42,6 +61,8 @@ const forms = {
   ],
   point: [
     field('name', '点位名称'), field('visitDate', '到访日期', 'select', visitDateOptions),
+    field('pointRegion', '所属地区', 'select', ['请选择地区', ...pointRegionGroups.map(group => group.title)]),
+    field('pointTier', '点位层次', 'select', pointTierGroups.map(group => group.title)),
     field('visitPeriod', '到访时段', 'select', visitPeriodOptions),
     field('visitDateCustom', '其他日期（选“其他日期”时填写）'),
     field('location', '地点'), field('contact', '联系方式', 'textarea'),
@@ -174,13 +195,6 @@ const ownerProfiles = {
   jia: { name: '贾志俊', image: 'owner-jia.webp' },
   qin: { name: '秦子涵', image: 'owner-qin.webp' },
 };
-const pointRegionGroups = [
-  { key: 'outreach', title: '大型组织' },
-  { key: 'milan', title: 'Milan 与 Lombardy' },
-  { key: 'termoli', title: 'Termoli 与 Molise' },
-  { key: 'rome', title: 'Rome 与 Lazio' },
-  { key: 'barcelona', title: 'Barcelona 与 Catalonia' },
-];
 const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-source-bank [data-point-key]')]
   .map(card => {
     const name = card.querySelector('.point-title').textContent;
@@ -191,16 +205,18 @@ const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-sourc
       links: [...card.querySelectorAll('.point-sources a')],
       research: card.querySelector('.point-research')?.textContent.replace(/^本轮调研：\s*/, ''),
       sortName: card.dataset.sortName || name,
-      region: card.dataset.region,
       payload: {
         catalogueKey: card.dataset.pointKey,
+        pointRegion: pointRegionGroups.find(group => group.key === card.dataset.region)?.title,
+        pointTier: pointTierGroups.find(group => group.key === card.dataset.tier)?.title,
         name,
         location: card.querySelector('.point-location').textContent,
         direction: card.querySelector('.point-direction').textContent,
         description: card.querySelector('.point-desc').textContent,
         research: card.querySelector('.point-research')?.textContent.replace(/^本轮调研：\s*/, '') || '',
         outreachStatus: card.querySelector('.status').textContent,
-        contact: card.dataset.contact || '',
+        contact: card.dataset.contact || [...(card.querySelector('.point-contact')?.childNodes || [])]
+          .map(node => node.nodeName === 'BR' ? '\n' : node.textContent).join('').trim(),
         resourceLinks: [...card.querySelectorAll('.point-sources a')]
           .map(link => link.textContent.trim() + ' | ' + link.href).join('\n'),
         owner: card.dataset.owner,
@@ -211,26 +227,48 @@ const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-sourc
       },
     };
   });
-const pointGroups = pointRegionGroups.map(group => ({
-  ...group,
-  entries: pointEntries.filter(entry => entry.region === group.key)
-    .sort((a, b) => a.sortName.localeCompare(b.sortName, 'en', { sensitivity: 'base' })),
-}));
-const pointDefaults = pointGroups.flatMap(group => group.entries);
+const pointDefaults = pointEntries;
+const pointNameOrder = new Intl.Collator('en', { sensitivity: 'base' });
+
+function pointProgress(point) {
+  if (point.visitDecision === '确认不到访') return 3;
+  if (point.visitDecision === '已确认到访') return 0;
+  return point.outreachStatus === '已外联成功' ? 1 : 2;
+}
+
+function groupedPoints(items) {
+  const progressOnly = pointSortMode === 'progress';
+  const byRegion = pointSortMode === 'region';
+  const groups = progressOnly ? pointProgressGroups : byRegion
+    ? [...pointRegionGroups, { title: '地区待分配' }]
+    : pointTierGroups;
+  const groupKey = point => {
+    if (progressOnly) return pointProgress(point);
+    if (!byRegion) return pointTierGroups.find(group => group.title === point.pointTier)?.key ?? 'field';
+    return pointRegionGroups.find(group => group.title === point.pointRegion)?.key;
+  };
+  const sorted = [...items].sort((a, b) =>
+    (progressOnly ? 0 : pointProgress(a.point) - pointProgress(b.point)) ||
+    pointNameOrder.compare(a.sortName, b.sortName));
+  return groups.map(group => ({ ...group, items: sorted.filter(item => groupKey(item.point) === group.key) }))
+    .filter(group => group.key !== undefined || group.items.length);
+}
 
 function preparePublicPointCatalogue() {
   const catalogue = $('pointCatalogue');
   const fragment = document.createDocumentFragment();
-  for (const group of pointGroups) {
-    if (!group.entries.length) continue;
+  const items = pointDefaults.map(entry => ({ sortName: entry.sortName, point: pointDetails(undefined, entry), entry }));
+  for (const group of groupedPoints(items)) {
     const section = document.createElement('section');
     section.className = 'point-group';
     const heading = document.createElement('h3');
     heading.textContent = group.title;
     const grid = document.createElement('div');
     grid.className = 'point-grid';
-    for (const entry of group.entries) grid.append(entry.card);
-    section.append(heading, grid);
+    for (const { entry } of group.items) grid.append(entry.card);
+    section.append(heading);
+    if (group.items.length) section.append(grid);
+    else section.insertAdjacentHTML('beforeend', '<p class="section-lead">暂无点位</p>');
     fragment.append(section);
   }
   catalogue.replaceChildren(fragment);
@@ -254,6 +292,8 @@ function pointDetails(record, defaults) {
     initial.visitDecision || '待确认');
   return {
     ...initial, ...current,
+    pointRegion: current.pointRegion || initial.pointRegion,
+    pointTier: current.pointTier || initial.pointTier || '农庄与公园',
     catalogueKey: initial.catalogueKey ?? current.catalogueKey,
     name: current.name === '粮农组织相关机构或展厅' || current.name === '清华大学米兰基地'
       ? initial.name ?? current.name : current.name ?? initial.name,
@@ -336,11 +376,15 @@ function pointResourceIcon(link) {
     '" title="' + esc(link.label) + '"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11 3h6v6M17 3l-8 8"/><path d="M15 11v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>';
 }
 
-function renderPointCard(record, defaults) {
+function pointCardData(record, defaults) {
   const point = pointDetails(record, defaults);
+  const useCatalogueTitle = defaults && (point.name === defaults.payload.name || !record?.payload.catalogueKey);
+  return { record, defaults, point, coverTitle: useCatalogueTitle ? defaults.coverTitle : point.name,
+    sortName: useCatalogueTitle ? defaults.sortName : point.name };
+}
+
+function renderPointCard({ record, defaults, point, coverTitle }) {
   const key = defaults ? 'catalogue:' + point.catalogueKey : 'record:' + record.id;
-  const coverTitle = defaults && (point.name === defaults.payload.name || !record?.payload.catalogueKey)
-    ? defaults.coverTitle : point.name;
   const customPhoto = pointPhotoUrl(point.coverPhoto);
   const photo = customPhoto ? undefined : pointPhotos[defaults?.payload.catalogueKey];
   const image = customPhoto || (photo ? 'point-covers/' + point.catalogueKey + '.webp' : '');
@@ -390,18 +434,19 @@ function renderPoints(records) {
   const focusedKey = document.activeElement?.dataset.viewPoint;
   pointsByKey.clear();
   const used = new Set();
-  const sections = pointGroups.map(group => {
-    const cards = group.entries.map(defaults => {
-      const record = records.find(item => !used.has(item.id) && pointMatches(item, defaults));
-      if (record) used.add(record.id);
-      return renderPointCard(record, defaults);
-    }).join('');
-    return '<section class="point-group"><h3>' + esc(group.title) + '</h3>' +
-      '<div class="point-grid">' + cards + '</div></section>';
+  const items = pointDefaults.map(defaults => {
+    const record = records.find(item => !used.has(item.id) && pointMatches(item, defaults));
+    if (record) used.add(record.id);
+    return pointCardData(record, defaults);
   });
-  const more = records.filter(record => !used.has(record.id));
-  if (more.length) sections.push('<section class="point-group"><h3>其他队内点位</h3><div class="point-grid">' +
-    more.map(record => renderPointCard(record)).join('') + '</div></section>');
+  for (const record of records) {
+    if (!used.has(record.id)) items.push(pointCardData(record));
+  }
+  const sections = groupedPoints(items).map(group => {
+    const cards = group.items.map(renderPointCard).join('');
+    return '<section class="point-group"><h3>' + esc(group.title) + '</h3>' +
+      (cards ? '<div class="point-grid">' + cards + '</div>' : '<p class="section-lead">暂无点位</p>') + '</section>';
+  });
   pointGrid.innerHTML = sections.join('');
   if (focusedKey) focusPointCard(focusedKey);
   if (pointDialog.open) {
@@ -418,9 +463,12 @@ function render() {
   renderPoints(ofKind('point'));
   $('teamRows').innerHTML = ofKind('task').sort((a, b) => a.payload.order - b.payload.order).map(record => {
     const p = record.payload;
-    return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.role) + '<br>' + esc(p.group) + '</td><td class="preserve">' + esc(p.task || '待分配') +
+    const advisor = p.group === '支队统筹' && Number(p.order) === 1;
+    const name = advisor ? $('teamAdvisor').dataset.name : p.name;
+    const role = advisor ? '指导老师 · ' + $('teamAdvisor').dataset.gender : p.role;
+    return '<tr><td>' + esc(name) + '</td><td>' + esc(role) + '<br>' + esc(p.group) + '</td><td class="preserve">' + esc(p.task || '待分配') +
       '<br>' + editButton(record, '更新任务') + '</td><td><details data-panel="' + esc(record.id) + '"><summary>' + esc(p.status || '未开始') +
-      '</summary><label>任务进度<select aria-label="' + esc(p.name) + '的任务进度" data-progress="' + esc(record.id) + '">' +
+      '</summary><label>任务进度<select aria-label="' + esc(name) + '的任务进度" data-progress="' + esc(record.id) + '">' +
       choices(progress, p.status) + '</select></label></details></td><td>' + filesFor(record) + '</td></tr>';
   }).join('');
   $('outputGrid').innerHTML = outputs.map(({ category, number, title, description }) => {
@@ -592,6 +640,7 @@ $('workspaceForm').addEventListener('submit', async event => {
       if (category) payload.category = category;
       for (const f of forms[kind]) payload[f.key] = f.type === 'checkbox' ? data.has(f.key) : data.get(f.key).trim();
       if (kind === 'point') {
+        if (!pointRegionGroups.some(group => group.title === payload.pointRegion)) throw new Error('请选择点位所属地区。');
         payload.pointDetailsVersion = 2;
         payload.owner = ownerKeyFromName(payload.owner);
         if (payload.visitDate === '其他日期') {
@@ -757,6 +806,16 @@ $('boardForm').addEventListener('submit', event => {
 });
 
 preparePublicPointCatalogue();
+$('pointSort').addEventListener('click', event => {
+  const button = event.target.closest('[data-point-sort]');
+  if (!button || button.dataset.pointSort === pointSortMode) return;
+  pointSortMode = button.dataset.pointSort;
+  for (const option of $('pointSort').querySelectorAll('button')) {
+    option.setAttribute('aria-pressed', String(option === button));
+  }
+  preparePublicPointCatalogue();
+  if (member) renderPoints(workspace.records.filter(record => record.kind === 'point'));
+});
 visibility();
 if (api?.hasSession()) connect().catch(error => { visibility(); status.textContent = error.message; });
 setInterval(() => { if (!document.hidden) sync({ automatic: true }); }, 20000);

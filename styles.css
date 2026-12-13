@@ -217,6 +217,10 @@ details label { display: block; margin-top: 8px; }
 }
 .schedule-table tbody tr:last-child th { border-bottom: 0; }
 .schedule-table tbody tr:nth-child(even) { background: #f9f8f2; }
+.point-sort { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.point-sort .button { min-height: 40px; background: var(--card); }
+.point-sort .button[aria-pressed="true"] { border-color: var(--deep); background: var(--deep); color: white; }
+.point-sort .button:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
 .point-group { margin-top: 28px; }
 .point-group > h3 { margin: 0 0 10px; color: var(--deep); font-size: 17px; }
 .point-group .point-grid { margin-top: 0; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
