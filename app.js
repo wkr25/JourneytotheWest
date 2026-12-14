@@ -41,7 +41,7 @@ const pointTierGroups = [
 const pointProgressGroups = [
   { key: 0, title: '确认到访' },
   { key: 1, title: '外联成功但未确认到访' },
-  { key: 2, title: '外联未成功' },
+  { key: 2, title: '外联联系中' },
   { key: 3, title: '确认不到访' },
 ];
 let pointSortMode = 'region';
@@ -235,6 +235,28 @@ function pointProgress(point) {
   return point.outreachStatus === '已外联成功' ? 1 : 2;
 }
 
+function visitTimeOrder(value) {
+  const date = String(value ?? '').trim().match(/^(?:(\d{4})\s*[-./年]\s*)?(\d{1,2})\s*[-./月]\s*(\d{1,2})(?!\d)\s*日?\s*(.*)$/);
+  if (!date) return Infinity;
+  const [, yearText, monthText, dayText, time] = date;
+  const year = Number(yearText || 2027);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const midnight = new Date(Date.UTC(year, month - 1, day));
+  if (midnight.getUTCMonth() !== month - 1 || midnight.getUTCDate() !== day) return Infinity;
+
+  const period = time.match(/^(上午|下午|晚上|全天)/)?.[1];
+  const periodStart = { 全天: 0, 上午: 6 * 60, 下午: 12 * 60, 晚上: 18 * 60 };
+  const clock = time.match(/^(?:T|上午\s*|下午\s*|晚上\s*)?(\d{1,2}):(\d{2})(?!\d)/);
+  let minutes = periodStart[period] ?? 24 * 60 - 1;
+  if (clock && Number(clock[1]) < 24 && Number(clock[2]) < 60) {
+    let hour = Number(clock[1]);
+    if ((period === '下午' || period === '晚上') && hour < 12) hour += 12;
+    minutes = hour * 60 + Number(clock[2]);
+  }
+  return midnight.getTime() + minutes * 60000;
+}
+
 function groupedPoints(items) {
   const progressOnly = pointSortMode === 'progress';
   const byRegion = pointSortMode === 'region';
@@ -246,10 +268,14 @@ function groupedPoints(items) {
     if (!byRegion) return pointTierGroups.find(group => group.title === point.pointTier)?.key ?? 'field';
     return pointRegionGroups.find(group => group.title === point.pointRegion)?.key;
   };
-  const sorted = [...items].sort((a, b) =>
-    (progressOnly ? 0 : pointProgress(a.point) - pointProgress(b.point)) ||
-    pointNameOrder.compare(a.sortName, b.sortName));
-  return groups.map(group => ({ ...group, items: sorted.filter(item => groupKey(item.point) === group.key) }))
+  return groups.map(group => ({
+    ...group,
+    items: items.filter(item => groupKey(item.point) === group.key).sort((a, b) => {
+      const order = !progressOnly ? pointProgress(a.point) - pointProgress(b.point)
+        : group.key === 0 ? visitTimeOrder(a.point.visitDate) - visitTimeOrder(b.point.visitDate) : 0;
+      return order || pointNameOrder.compare(a.sortName, b.sortName);
+    }),
+  }))
     .filter(group => group.key !== undefined || group.items.length);
 }
 
@@ -304,14 +330,16 @@ function pointPhotoUrl(value) {
 }
 
 function pointBadges(p) {
-  const badge = (text, complete) => '<span class="status ' + (complete ? 'status-success' : 'status-pending') + '">' +
+  const badge = (text, complete, style = complete ? 'status-success' : 'status-pending') =>
+    '<span class="status ' + style + '">' +
     (complete ? '<span aria-hidden="true">✓</span>' : '<span aria-hidden="true">○</span>') + esc(text) + '</span>';
   const outreach = p.outreachStatus === '联系中' ? '外联联系中' : p.outreachStatus || '待确定';
   const visit = p.visitDecision === '确认不到访'
     ? '<span class="status status-declined"><span aria-hidden="true">×</span>确认不到访</span>'
     : badge(p.visitDecision === '已确认到访' ? '已确认到访' : '到访待确认', p.visitDecision === '已确认到访');
   return '<span class="point-badges">' +
-    badge(outreach === '待确定' ? '外联待确定' : outreach, outreach === '已外联成功') +
+    badge(outreach === '待确定' ? '外联待确定' : outreach, outreach === '已外联成功',
+      outreach === '外联联系中' ? 'status-contacting' : undefined) +
     visit + '</span>';
 }
 
