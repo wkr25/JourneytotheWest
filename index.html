@@ -6,7 +6,7 @@
   <meta name="description" content="清华大学自动化系2027年寒假实践支队“有点意西”工作手册">
   <meta name="robots" content="noindex">
   <title>有点意西｜支队工作手册</title>
-  <link rel="stylesheet" href="styles.css?v=outreach-sort-v06">
+  <link rel="stylesheet" href="styles.css?v=public-mobile-v07">
 </head>
 <body>
   <div class="site-shell">
@@ -128,14 +128,14 @@
           </figure>
         </div>
         <p class="route-map-credit">地图底图：<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></p>
-        <div class="schedule-heading">
+        <div class="schedule-heading" data-members-only hidden>
           <h3>日程表</h3>
           <p>2027 年 1 月 19 日出发，1 月 31 日抵达北京。调研日期对应目的地，出发与抵达均按当地时间记录。航班、车次及具体钟点待补充。</p>
         </div>
-        <div class="table-wrap schedule-wrap" tabindex="0" role="region" aria-label="日程表">
+        <div class="table-wrap schedule-wrap" tabindex="0" role="region" aria-label="日程表" data-members-only hidden>
           <table class="schedule-table">
             <thead><tr><th scope="col">目的地调研日期</th><th scope="col">出发地</th><th scope="col">目的地</th><th scope="col">交通方式</th><th scope="col">出发 / 抵达（当地时间）</th><th scope="col">预计耗时</th><th scope="col" data-members-only hidden>队内操作</th></tr></thead>
-            <tbody data-public-preview>
+            <tbody data-route-defaults hidden>
               <tr><td data-date>1 月 19–21 日</td><td data-origin lang="en">Beijing</td><th scope="row" lang="en">Milan</th><td data-transport>飞机</td><td><span data-departure>1 月 19 日凌晨</span> / <span data-arrival>1 月 19 日早上</span></td><td>待确定</td></tr>
               <tr><td data-date>1 月 22 日</td><td data-origin lang="en">Milan</td><th scope="row" lang="en">Termoli</th><td data-transport>火车</td><td><span data-departure>1 月 21 日下午</span> / <span data-arrival>1 月 21 日晚上</span></td><td>待确定</td></tr>
               <tr><td data-date>1 月 23–26 日</td><td data-origin lang="en">Termoli</td><th scope="row" lang="en">Rome</th><td data-transport>火车</td><td><span data-departure>1 月 23 日早上</span> / <span data-arrival>1 月 23 日中午</span></td><td>待确定</td></tr>
@@ -156,7 +156,7 @@
           <button class="button" type="button" data-point-sort="progress" aria-pressed="false">外联进度排序</button>
         </div>
         <p class="section-lead">点击点位可查看联系方式与到访安排。</p>
-        <div id="pointCatalogue" data-public-preview><section class="point-source-bank" aria-hidden="true"><div class="point-grid"><details class="point-card point-preview" data-point-key="adi" data-aliases="ADI|Associazione Nazionale Alberghi Diffusi|Associazione Alberghi Diffusi|意大利分散式酒店协会" data-region="termoli" data-owner="meng" data-visit-decision="已确认到访" data-sort-name="ADI" data-visit-date="1.22" data-contact="通过协会官网联系，具体联系人待补充" data-tier="regional">
+        <div id="pointCatalogue" hidden><section class="point-source-bank"><div class="point-grid"><details class="point-card point-preview" data-point-key="adi" data-aliases="ADI|Associazione Nazionale Alberghi Diffusi|Associazione Alberghi Diffusi|意大利分散式酒店协会" data-region="termoli" data-owner="meng" data-visit-decision="已确认到访" data-sort-name="ADI" data-visit-date="1.22" data-contact="通过协会官网联系，具体联系人待补充" data-tier="regional">
                 <summary class="point-top"><span class="point-title">ADI（Associazione Nazionale Alberghi Diffusi）</span><span class="status status-success">已外联成功</span></summary>
                 <p class="point-location">意大利全国性协会，具体交流地点待确认</p>
                 <p class="point-direction">分散式酒店与乡村文旅</p>
@@ -411,10 +411,8 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
                 <p class="point-research"><strong>本轮调研：</strong>比较合同定价、风险分担和争议解决如何保护小农。请教合作社、多方合同、公司及数字平台等形式怎样改善集体议价和市场准入，并追问仓单、作物收据等工具扩大融资覆盖的前提。了解合作法律结构指南及农业融资工作组的最新进展，并讨论中国县域经验适用的法律条件。</p>
                 <p class="point-sources"><a href="https://www.unidroit.org/about-unidroit/" target="_blank" rel="noopener noreferrer">机构官网</a><a href="https://www.unidroit.org/agriculture/" target="_blank" rel="noopener noreferrer">农业项目</a><a href="https://www.unidroit.org/es/contacto/" target="_blank" rel="noopener noreferrer">联系方式</a></p>
               </details></div></section></div>
-        <div data-members-only hidden>
-          <div id="pointGrid"></div>
-          <button class="button primary chapter-action" type="button" data-add="point">新增点位</button>
-        </div>
+        <div id="pointGrid"></div>
+        <button class="button primary chapter-action" type="button" data-add="point" data-members-only hidden>新增点位</button>
       </section>
 
       <section class="section research-section" id="research">
@@ -548,7 +546,8 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
           </div>
           <div class="appendix-card">
             <span class="label">更新记录</span>
-            <p>v0.6 · 2026.12.11 · 新增 DARP、ARCA 与 Cal Rural 调研点位，梳理 LEADER 资金与乡村住房合作关系。</p>
+            <p>v0.7 · 2026.12.15 · 完善了非协作模式的显示与手机端的显示。</p>
+            <p>v0.6 · 2026.12.13 · 更新了外联点位的卡片显示，并提供了点位排序功能。</p>
             <p>v0.5 · 2026.12.07 · 更新四地的调研日期，以及各段交通方式、出发和抵达时段。</p>
             <p>v0.4 · 2026.12.07 · 明确乡村资源利用与全产业链调研主线，增加人口小专题。</p>
             <p>v0.3 · 2026.12.02 · 补充雄安预实践、Termoli 候选点位及统计资料。</p>
@@ -571,7 +570,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
         </div>
       </section>
     </main>
-    <footer class="footer"><span>有点意西 · 清华大学自动化系 2027 寒假实践</span><span>工作手册 v0.6</span></footer>
+    <footer class="footer"><span>有点意西 · 清华大学自动化系 2027 寒假实践</span><span>工作手册 v0.7</span></footer>
   </div>
 
   <dialog id="pointDialog" aria-labelledby="pointDialogTitle">
@@ -593,6 +592,6 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="workspace-config.js"></script>
-  <script type="module" src="app.js?v=point-covers-v06"></script>
+  <script type="module" src="app.js?v=public-mobile-v07"></script>
 </body>
 </html>

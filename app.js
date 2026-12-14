@@ -128,7 +128,7 @@ function editButton(record, label = '编辑') {
   return '<button class="text-button" type="button" data-edit="' + esc(record.id) + '">' + esc(label) + '</button>';
 }
 
-const routeStops = [...document.querySelectorAll('#route tbody[data-public-preview] tr')].map(row => ({
+const routeStops = [...document.querySelectorAll('#route tbody[data-route-defaults] tr')].map(row => ({
   location: row.querySelector('th').textContent,
   date: row.querySelector('[data-date]').textContent,
   origin: row.querySelector('[data-origin]').textContent,
@@ -199,7 +199,6 @@ const pointEntries = [...document.querySelectorAll('#pointCatalogue .point-sourc
   .map(card => {
     const name = card.querySelector('.point-title').textContent;
     return {
-      card,
       aliases: card.dataset.aliases.toLowerCase().split('|'),
       coverTitle: card.dataset.aliases.split('|')[0],
       links: [...card.querySelectorAll('.point-sources a')],
@@ -252,26 +251,6 @@ function groupedPoints(items) {
     pointNameOrder.compare(a.sortName, b.sortName));
   return groups.map(group => ({ ...group, items: sorted.filter(item => groupKey(item.point) === group.key) }))
     .filter(group => group.key !== undefined || group.items.length);
-}
-
-function preparePublicPointCatalogue() {
-  const catalogue = $('pointCatalogue');
-  const fragment = document.createDocumentFragment();
-  const items = pointDefaults.map(entry => ({ sortName: entry.sortName, point: pointDetails(undefined, entry), entry }));
-  for (const group of groupedPoints(items)) {
-    const section = document.createElement('section');
-    section.className = 'point-group';
-    const heading = document.createElement('h3');
-    heading.textContent = group.title;
-    const grid = document.createElement('div');
-    grid.className = 'point-grid';
-    for (const { entry } of group.items) grid.append(entry.card);
-    section.append(heading);
-    if (group.items.length) section.append(grid);
-    else section.insertAdjacentHTML('beforeend', '<p class="section-lead">暂无点位</p>');
-    fragment.append(section);
-  }
-  catalogue.replaceChildren(fragment);
 }
 
 function pointMatches(record, defaults) {
@@ -403,7 +382,7 @@ function renderPointDetails({ record, defaults, point: p, photo }) {
     .map(pointResourceIcon).join('');
   $('pointDialogBadges').innerHTML = '<div class="point-status-row">' + pointBadges(p) +
     '<nav class="point-resource-links" aria-label="点位官网与相关资料">' + links + '</nav></div>';
-  const details = record
+  const details = !member ? '' : record
     ? '<details data-panel="' + esc(record.id) + '"><summary>外联进展与调研材料</summary><p class="point-desc preserve">' +
       esc(p.outreach || '待补充') + '</p>' + filesFor(record) + '</details>' + editButton(record, '更新点位与外联状态')
     : '<button class="text-button" type="button" data-point-stop="' + esc(p.catalogueKey) + '">更新点位与外联状态</button>';
@@ -431,7 +410,7 @@ function focusPointCard(key) {
   pointGrid.querySelector('[data-view-point="' + CSS.escape(key) + '"]')?.focus({ preventScroll: true });
 }
 
-function renderPoints(records) {
+function renderPoints(records = []) {
   const focusedKey = document.activeElement?.dataset.viewPoint;
   pointsByKey.clear();
   const used = new Set();
@@ -690,7 +669,7 @@ pointDialog.addEventListener('close', () => {
     notification.classList.remove('show');
     document.body.append(notification);
   }
-  if (member && openPointKey) focusPointCard(openPointKey);
+  if (openPointKey && !document.activeElement?.matches('[data-view-point]')) focusPointCard(openPointKey);
   openPointKey = undefined;
 });
 pointGrid.addEventListener('error', event => {
@@ -706,16 +685,6 @@ $('cancelReply').addEventListener('click', resetReply);
 document.addEventListener('click', event => {
   const target = event.target.closest('button');
   if (!target) return;
-  if (target.dataset.viewPoint && !member) {
-    const catalogueKey = target.dataset.viewPoint.replace(/^catalogue:/, '');
-    const preview = document.querySelector('#pointCatalogue [data-point-key="' + CSS.escape(catalogueKey) + '"]');
-    if (preview) {
-      preview.open = true;
-      preview.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    return;
-  }
-  if (!member) return;
   if (target.dataset.viewPoint) {
     const point = pointsByKey.get(target.dataset.viewPoint);
     if (!point) return;
@@ -725,6 +694,7 @@ document.addEventListener('click', event => {
     pointDialog.scrollTop = 0;
     return;
   }
+  if (!member) return;
   const { add, edit: id, file, reply } = target.dataset;
   if (add) openEditor(add, undefined, target.dataset.category);
   if (target.dataset.routeStop) {
@@ -806,7 +776,7 @@ $('boardForm').addEventListener('submit', event => {
   });
 });
 
-preparePublicPointCatalogue();
+renderPoints();
 $('pointSort').addEventListener('click', event => {
   const button = event.target.closest('[data-point-sort]');
   if (!button || button.dataset.pointSort === pointSortMode) return;
@@ -814,8 +784,7 @@ $('pointSort').addEventListener('click', event => {
   for (const option of $('pointSort').querySelectorAll('button')) {
     option.setAttribute('aria-pressed', String(option === button));
   }
-  preparePublicPointCatalogue();
-  if (member) renderPoints(workspace.records.filter(record => record.kind === 'point'));
+  renderPoints(member ? workspace.records.filter(record => record.kind === 'point') : []);
 });
 visibility();
 if (api?.hasSession()) connect().catch(error => { visibility(); status.textContent = error.message; });
