@@ -103,6 +103,7 @@ function visibility() {
   $('logoutButton').hidden = !signedIn;
   $('messageSignature').hidden = !signedIn || !api.isCodeSession();
   $('refreshButton').hidden = !signedIn;
+  $('workspaceBar').hidden = !signedIn && Boolean(api);
   if (!signedIn) status.textContent = api
     ? '公开手册可直接浏览。队员输入支队的访问码后可参与协作。'
     : '当前可在线阅读手册。队内登录和协作待开通。';
@@ -439,7 +440,7 @@ function focusPointCard(key) {
 }
 
 function renderPoints(records = []) {
-  const focusedKey = document.activeElement?.dataset.viewPoint;
+  const focusedKey = pointGrid.contains(document.activeElement) && document.activeElement.dataset.viewPoint;
   pointsByKey.clear();
   const used = new Set();
   const items = pointDefaults.map(defaults => {
@@ -450,9 +451,15 @@ function renderPoints(records = []) {
   for (const record of records) {
     if (!used.has(record.id)) items.push(pointCardData(record));
   }
-  const sections = groupedPoints(items).map(group => {
+  const groups = groupedPoints(items);
+  const jump = $('pointJump');
+  const labels = ['共 ' + items.length + ' 个点位 · 跳转分组', ...groups.map(group => group.title + ' (' + group.items.length + ')')];
+  if (jump.options.length !== labels.length || labels.some((label, i) => jump.options[i]?.text !== label)) {
+    jump.replaceChildren(...labels.map((label, i) => new Option(label, String(i))));
+  }
+  const sections = groups.map(group => {
     const cards = group.items.map(renderPointCard).join('');
-    return '<section class="point-group"><h3>' + esc(group.title) + '</h3>' +
+    return '<section class="point-group"><h3 tabindex="-1">' + esc(group.title) + '<small>' + group.items.length + ' 个点位</small></h3>' +
       (cards ? '<div class="point-grid">' + cards + '</div>' : '<p class="section-lead">暂无点位</p>') + '</section>';
   });
   pointGrid.innerHTML = sections.join('');
@@ -522,6 +529,7 @@ function sync({ automatic = false, again = false } = {}) {
     if (member !== current) return;
     if (!api.hasSession() || error.code === '42501' || error.status === 403) {
       clearWorkspace();
+      $('workspaceBar').hidden = false;
       status.textContent = '访问已失效，请重新输入访问码。';
     } else {
       status.textContent = current.display_name + ' · 同步失败，可手动刷新重试。';
@@ -804,6 +812,13 @@ $('boardForm').addEventListener('submit', event => {
   });
 });
 
+$('pointJump').addEventListener('change', event => {
+  const heading = pointGrid.querySelectorAll('.point-group > h3')[event.target.selectedIndex - 1];
+  event.target.selectedIndex = 0;
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: 'start' });
+});
+
 renderPoints();
 $('pointSort').addEventListener('click', event => {
   const button = event.target.closest('[data-point-sort]');
@@ -813,9 +828,73 @@ $('pointSort').addEventListener('click', event => {
     option.setAttribute('aria-pressed', String(option === button));
   }
   renderPoints(member ? workspace.records.filter(record => record.kind === 'point') : []);
+  if ($('points').getBoundingClientRect().top < 0) $('points').scrollIntoView();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    pointGrid.animate([{ opacity: .65, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 270, easing: 'ease-out' });
+  }
 });
 visibility();
-if (api?.hasSession()) connect().catch(error => { visibility(); status.textContent = error.message; });
+if (api?.hasSession()) connect().catch(error => { visibility(); $('workspaceBar').hidden = false; status.textContent = error.message; });
 setInterval(() => { if (!document.hidden) sync({ automatic: true }); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync({ automatic: true }); });
 
+
+// Keep the view local. A change of photo never changes the team's records.
+const plates = [...document.querySelectorAll('.plate')];
+let plateIndex = 0;
+function showPlate(step) {
+  plates[plateIndex].inert = true;
+  plateIndex = (plateIndex + step + plates.length) % plates.length;
+  const plate = plates[plateIndex];
+  plate.inert = false;
+  $('plateNumber').textContent = plateIndex + 1;
+  $('platePlace').textContent = plate.querySelector('button').textContent;
+}
+document.querySelectorAll('[data-step]').forEach(button => {
+  button.addEventListener('click', () => showPlate(Number(button.dataset.step)));
+});
+$('overview').addEventListener('keydown', event => {
+  if (event.target.matches('[data-step]') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    showPlate(event.key === 'ArrowRight' ? 1 : -1);
+  }
+});
+
+const header = document.querySelector('.topbar');
+const readingLine = header.querySelector('.read-progress');
+const menu = header.querySelector('.main-nav');
+const chapters = [...menu.children].map(link => ({ link, section: $(link.hash.slice(1)) }));
+let activeLink;
+let pendingFrame = false;
+function updateReadingPosition() {
+  pendingFrame = false;
+  const height = header.offsetHeight;
+  const range = document.documentElement.scrollHeight - innerHeight;
+  const progress = Math.max(0, Math.min(1, scrollY / Math.max(1, range)));
+  const visible = chapters.filter(item => !item.section.hidden);
+  const current = progress >= .999 ? visible.at(-1)
+    : visible.filter(item => item.section.getBoundingClientRect().top <= height + 45).at(-1) || visible[0];
+  readingLine.style.transform = 'scaleX(' + progress + ')';
+  if (current.link === activeLink) return;
+  activeLink?.removeAttribute('aria-current');
+  activeLink = current.link;
+  activeLink.setAttribute('aria-current', 'location');
+  const bounds = activeLink.getBoundingClientRect();
+  const frame = menu.getBoundingClientRect();
+  if (bounds.left < frame.left || bounds.right > frame.right) {
+    menu.scrollLeft += (bounds.left + bounds.right - frame.left - frame.right) / 2;
+  }
+}
+function queueReadingPosition() {
+  if (pendingFrame) return;
+  pendingFrame = true;
+  requestAnimationFrame(updateReadingPosition);
+}
+window.addEventListener('scroll', queueReadingPosition, { passive: true });
+const layoutObserver = new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header', header.offsetHeight + 'px');
+  queueReadingPosition();
+});
+layoutObserver.observe(header);
+layoutObserver.observe(document.body);
+queueReadingPosition();

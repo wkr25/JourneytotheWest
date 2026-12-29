@@ -6,13 +6,15 @@
   <meta name="description" content="清华大学自动化系2027年寒假实践支队“有点意西”工作手册">
   <meta name="robots" content="noindex">
   <title>有点意西｜支队工作手册</title>
-  <link rel="stylesheet" href="styles.css?v=visit-order-v07">
+  <link rel="preload" as="font" href="point-covers/edition/handbook.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="point-covers/edition/font.css">
+  <link rel="stylesheet" href="styles.css?v=fieldbook-08">
 </head>
 <body>
   <div class="site-shell">
     <header class="topbar">
       <a class="brand" href="#overview" aria-label="返回项目速览">
-        <span class="brand-mark">意<br>西</span>
+        <span class="brand-mark" aria-hidden="true">意西</span>
         <span><strong>有点意西</strong><small>清华大学自动化系 · 2027 寒假实践</small></span>
       </a>
       <nav class="main-nav" aria-label="章节导航">
@@ -21,46 +23,74 @@
         <a href="#sources">资料</a><a href="#board" id="boardNav" hidden>留言</a>
       </nav>
       <div class="toolbar">
-        <button class="button ghost" type="button" id="loginButton" hidden>输入访问码</button>
+        <button class="button ghost" type="button" id="loginButton" title="公开手册可直接浏览，队员输入访问码后可参与协作" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>输入访问码</button>
         <button class="button ghost" type="button" id="logoutButton" hidden>退出协作</button>
       </div>
+      <span class="read-progress" aria-hidden="true"></span>
     </header>
 
     <main>
-      <div class="workspace-bar" id="workspaceBar">
+      <div class="workspace-bar" hidden id="workspaceBar">
         <span id="connectionStatus" role="status">正在连接协作空间…</span>
         <button class="button ghost" type="button" id="refreshButton" hidden>刷新队内数据</button>
       </div>
-      <section class="hero section" id="overview">
-        <div class="hero-copy">
-          <p class="eyebrow">2027 WINTER FIELD PRACTICE · HANDBOOK</p>
-          <h1>有点意西<span class="hero-period">。</span></h1>
-          <p class="hero-lead">去意西寻找乡村振兴。</p>
-          <p class="hero-note">在意大利与西班牙追踪乡村资源如何用起来、怎样创造附加值，以及收益如何留在当地并支持下一轮经营。结合雄安预实践，考察这些做法在国内应用的条件。</p>
-          <div class="hero-actions"><a class="button primary" href="#theme">进入实践框架</a><a class="text-link" href="#team">查看队伍 →</a></div>
+      <section class="hero section ts-playbill" id="overview" aria-label="支队工作手册">
+        <div class="plates" aria-label="调研地影像" role="group">
+          <figure class="plate">
+            <img src="point-covers/edition/ornica.webp" alt="Ornica 山村" fetchpriority="high">
+            <figcaption>
+              <button type="button" data-view-point="catalogue:ornica" aria-haspopup="dialog" title="查看对应点位详情">Ornica <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
+              <span>意大利 · 伦巴第大区</span>
+              <small><a href="https://commons.wikimedia.org/wiki/File:Ornica_Landscape.JPG" rel="noopener" target="_blank">Ago76</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0" rel="noopener" target="_blank">CC BY-SA 4.0</a></small>
+            </figcaption>
+          </figure>
+          <figure class="plate" inert>
+            <img src="point-covers/edition/residenza-sveva.webp" alt="酒店接待处所在的 Termoli 主教座堂广场" fetchpriority="low">
+            <figcaption>
+              <button type="button" data-view-point="catalogue:residenza-sveva" aria-haspopup="dialog" title="查看对应点位详情">Termoli <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
+              <span>意大利 · 莫利塞大区</span>
+              <small><a href="https://commons.wikimedia.org/wiki/File:Termoli_-_piazza_duomo_01.jpg" rel="noopener" target="_blank">Luca Aless</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0" rel="noopener" target="_blank">CC BY-SA 4.0</a></small>
+            </figcaption>
+          </figure>
+          <figure class="plate" inert>
+            <img src="point-covers/edition/covides.webp" alt="Alt Penedès 葡萄园" fetchpriority="low">
+            <figcaption>
+              <button type="button" data-view-point="catalogue:covides" aria-haspopup="dialog" title="查看对应点位详情">Alt Penedès <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
+              <span>西班牙 · 加泰罗尼亚</span>
+              <small><a href="https://commons.wikimedia.org/wiki/File:Vi%C3%B1edos_en_el_Alt_Pened%C3%A8s,_Torrelles_de_Foix.jpg" rel="noopener" target="_blank">Àngela Llop</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0" rel="noopener" target="_blank">CC BY-SA 4.0</a></small>
+            </figcaption>
+          </figure>
         </div>
-        <div class="hero-orbit" aria-hidden="true">
-          <div class="orbit-ring"></div>
-          <div class="orbit-ring orbit-ring-inner"></div>
-          <span class="orbit-badge orbit-badge-cn"><img src="flags/cn.png" alt="">中国</span>
-          <span class="orbit-badge orbit-badge-it"><img src="flags/it.png" alt="">意大利</span>
-          <span class="orbit-badge orbit-badge-es"><img src="flags/es.png" alt="">西班牙</span>
-          <div class="orbit-center">乡村<br><em>振兴</em></div>
+        <p class="context">清华大学自动化系　寒假实践支队工作手册</p>
+        <div class="hero-copy">
+          <p class="field-date">2027.01.19 — 01.30</p>
+          <h1 class="title">有点意西</h1>
+          <p class="hero-lead">去意西寻找乡村振兴</p>
+          <p class="hero-note">从意大利山村到西班牙葡萄园，追踪乡村资源怎样创造附加值，收益如何留在当地、支持下一轮经营。结合雄安预实践，考察这些做法在国内应用的条件。</p>
+          <div class="hero-actions">
+            <a class="ts-button" href="#theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>阅读调研框架</a>
+            <a class="text-link" href="#points">浏览外联点位</a>
+          </div>
+        </div>
+        <div class="plate-controls">
+          <button type="button" aria-label="上一张调研地照片" data-step="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
+          <span aria-live="polite" aria-atomic="true"><span id="plateNumber">1</span> / 3<span id="platePlace" class="sr-only">Ornica</span></span>
+          <button type="button" aria-label="下一张调研地照片" data-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
         </div>
       </section>
 
       <section class="section overview-grid">
-        <div class="section-heading"><span class="chapter">01</span><div><p class="eyebrow">PROJECT SNAPSHOT</p><h2>项目速览</h2></div></div>
+        <div class="section-heading"><span class="chapter">01</span><div><p class="eyebrow" lang="en">Project Snapshot</p><h2>项目速览</h2></div></div>
         <div class="snapshot-cards">
           <article class="snapshot"><span class="label">实践主题</span><strong>乡村振兴</strong><p>乡村资源利用 · 意西比较与雄安预实践</p></article>
           <article class="snapshot"><span class="label">海外调研日期</span><strong>2027.01.19—01.30</strong><p>1 月 19 日北京出发，1 月 31 日抵达北京</p></article>
-          <article class="snapshot"><span class="label">目的地</span><strong>Italy · Spain</strong><p>Milan → Termoli → Rome → Barcelona</p></article>
-          <article class="snapshot"><span class="label">队伍</span><strong>15 人</strong><p>教师、辅导员、支队长与学生成员</p></article>
+          <article class="snapshot"><span class="label">目的地</span><strong><a href="#route">Italy · Spain</a></strong><p>Milan → Termoli → Rome → Barcelona</p></article>
+          <article class="snapshot"><span class="label">队伍</span><strong><a href="#team">15 人</a></strong><p>教师、辅导员、支队长与学生成员</p></article>
         </div>
       </section>
 
       <section class="section theme-section" id="theme">
-        <div class="section-heading"><span class="chapter">02</span><div><p class="eyebrow">WHY EUROPE, WHY RURAL REVITALIZATION</p><h2>去意西寻找乡村振兴</h2></div></div>
+        <div class="section-heading"><span class="chapter">02</span><div><p class="eyebrow" lang="en">Research Framework</p><h2>去意西寻找乡村振兴</h2></div></div>
         <div class="theme-intro">
           <h3>比较缘起</h3>
           <p>意大利和西班牙较早经历城镇化，一些乡村已在劳动力外流、老龄化和产业机会减少的背景下进行了多轮探索。支队将以农产品、闲置建筑和生态景观等资源为切入点，比较两国的经营实践，再结合雄安预实践，判断哪些条件可以在国内乡村复现。</p>
@@ -83,7 +113,7 @@
               <p>核对农户货款与分红、本地工资、租金和经营结余等流向。追问淡季客源、重复订单和区域分工，再查结余是否用于设备更新、人员培训与资源维护，能否支撑下一轮经营。</p>
             </li>
           </ol>
-          <p class="research-cases"><strong>拟调研案例。</strong>以 Covides 为农食主案例，追一款酒从葡萄交售到酿造、装瓶与品牌销售，再核实社员所得和合作社再投入。以 Ornica 的蓝莓加工和 Termoli 的一栋旧房作对照。尽量访谈运营者和直接参与者，并用订单、账目或用工记录互证。到访安排见第四章。</p>
+          <p class="research-cases"><strong>拟调研案例。</strong>以 <button type="button" class="case-link" data-view-point="catalogue:covides">Covides</button> 为农食主案例，追一款酒从葡萄交售到酿造、装瓶与品牌销售，再核实社员所得和合作社再投入。以 <button type="button" class="case-link" data-view-point="catalogue:ornica">Ornica</button> 的蓝莓加工和 <button type="button" class="case-link" data-view-point="catalogue:residenza-sveva">Termoli</button> 的一栋旧房作对照。尽量访谈运营者和直接参与者，并用订单、账目或用工记录互证。到访安排见第四章。</p>
           <div class="research-population">
             <h4>人口小专题 · 产业机会能否带来返乡与留居？</h4>
             <p>以 Castel del Giudice 的项目用工和 Proyecto Arraigo 的迁居支持为线索，追踪一份岗位或一次迁居。区分全年与季节性用工、原居民留乡、原籍返乡、外来定居与通勤，查收入、住房、交通和公共服务怎样影响长期居住。有市镇数据时，分别核对人口自然增减和净迁移。</p>
@@ -102,7 +132,7 @@
       </section>
 
       <section class="section" id="route">
-        <div class="section-heading"><span class="chapter">03</span><div><p class="eyebrow">ROUTE & SCHEDULE</p><h2>路线与日程</h2></div></div>
+        <div class="section-heading"><span class="chapter">03</span><div><p class="eyebrow" lang="en">Route & Schedule</p><h2>路线与日程</h2></div></div>
         <div class="route-maps">
           <figure class="route-map">
             <figcaption><img src="flags/it.png" alt=""><span lang="en">Italy</span></figcaption>
@@ -149,13 +179,15 @@
       </section>
 
       <section class="section" id="points">
-        <div class="section-heading"><span class="chapter">04</span><div><p class="eyebrow">FIELD POINTS</p><h2>外联点位</h2></div></div>
+        <div class="section-heading"><span class="chapter">04</span><div><p class="eyebrow" lang="en">Field Points</p><h2>外联点位</h2></div></div>
+        <div class="point-tools">
         <div id="pointSort" class="point-sort" role="group" aria-label="点位排序">
           <button class="button" type="button" data-point-sort="region" aria-pressed="true">地区排序</button>
           <button class="button" type="button" data-point-sort="tier" aria-pressed="false">点位层次排序</button>
           <button class="button" type="button" data-point-sort="progress" aria-pressed="false">外联进度排序</button>
         </div>
-        <p class="section-lead">点击点位可查看联系方式与到访安排。</p>
+        <label class="point-jump"><span class="sr-only">跳转到点位分组</span><select id="pointJump" aria-label="跳转到点位分组"></select></label>
+        </div>
         <div id="pointCatalogue" hidden><section class="point-source-bank"><div class="point-grid"><details class="point-card point-preview" data-point-key="adi" data-aliases="ADI|Associazione Nazionale Alberghi Diffusi|Associazione Alberghi Diffusi|意大利分散式酒店协会" data-region="termoli" data-owner="meng" data-visit-decision="已确认到访" data-sort-name="ADI" data-visit-date="1.22" data-contact="通过协会官网联系，具体联系人待补充" data-tier="regional">
                 <summary class="point-top"><span class="point-title">ADI（Associazione Nazionale Alberghi Diffusi）</span><span class="status status-success">已外联成功</span></summary>
                 <p class="point-location">意大利全国性协会，具体交流地点待确认</p>
@@ -416,23 +448,23 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
       </section>
 
       <section class="section research-section" id="research">
-        <div class="section-heading"><span class="chapter">05</span><div><p class="eyebrow">FIELD RESEARCH</p><h2>调研思路</h2></div></div>
+        <div class="section-heading"><span class="chapter">05</span><div><p class="eyebrow" lang="en">Field Research</p><h2>调研思路</h2></div></div>
         <p class="section-lead">按地区整理待验证的研究问题与点位关系图。具体外联入口、负责人和行程状态见上一节。</p>
         <div class="research-region-grid">
           <article class="research-region">
-            <span class="label">MILAN · LOMBARDY</span><h3>Milan 与 Lombardy</h3>
+            <span class="label">米兰与伦巴第</span><h3>Milan 与 Lombardy</h3>
             <p>看本地资源如何进入经营：农产品加工与直销、社会农业和职业培训、分散住宿与区域旅游协作。沿合作社或农庄的一种产品追踪采购、加工、销售及本地岗位。</p>
           </article>
           <article class="research-region">
-            <span class="label">TERMOLI · MOLISE</span><h3>Termoli 与 Molise</h3>
+            <span class="label">泰尔莫利与莫利塞</span><h3>Termoli 与 Molise</h3>
             <p>对照老城分散住宿与村内旧建筑再利用。追问房屋原用途、修缮投入、统一运营、本地采购及收益流向，区分持续经营与一次性改造。</p>
           </article>
           <article class="research-region">
-            <span class="label">ROME · LAZIO</span><h3>Rome 与 Lazio</h3>
+            <span class="label">罗马与拉齐奥</span><h3>Rome 与 Lazio</h3>
             <p>从政策和农业组织两侧观察乡村支持：对照 CAP 与 LEADER 的地方执行、公共农地青年创业、合作社生产，以及社会农业如何形成就业和销售渠道。</p>
           </article>
           <article class="research-region research-region-catalonia">
-            <span class="label">BARCELONA · CATALONIA</span><h3>Barcelona 与 Catalonia</h3>
+            <span class="label">巴塞罗那与加泰罗尼亚</span><h3>Barcelona 与 Catalonia</h3>
             <p>将住房研究、地方执行、农食创新和城市流通放在一条对照线上。关系图用于区分制度职责，研究支线展示研究网络、园区及批发市场各自承担的观察角色。</p>
             <div class="leader-map" data-point-map aria-label="加泰罗尼亚 LEADER 与乡村住房项目的关系">
               <div class="leader-map-heading">
@@ -506,7 +538,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
       </section>
 
 <section class="section" id="team">
-        <div class="section-heading"><span class="chapter">06</span><div><p class="eyebrow">TEAM & TASKS</p><h2>队伍执行</h2></div></div>
+        <div class="section-heading"><span class="chapter">06</span><div><p class="eyebrow" lang="en">Team & Tasks</p><h2>队伍执行</h2></div></div>
         <p class="section-lead">Web 版以人为单位同步当前任务、进度和文件。支队统筹成员与四个工作组共同推进。</p>
         <div class="team-summary"><span id="teamAdvisor" data-name="王晓璐" data-gender="女">指导老师 <b>王晓璐</b></span><span><b>15</b> 名成员</span><span><b>4</b> 位支队统筹</span><span><b>4</b> 个工作组</span></div>
         <p class="section-lead" data-public-preview>四个工作组为内联组、外联组、调研组和宣传组。成员名单、任务进度和工作文件在队内协作区查阅。</p>
@@ -514,7 +546,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
       </section>
 
       <section class="section outputs-section" id="outputs">
-        <div class="section-heading"><span class="chapter">07</span><div><p class="eyebrow">OUTPUTS & HANDOFF</p><h2>成果与后续衔接</h2></div></div>
+        <div class="section-heading"><span class="chapter">07</span><div><p class="eyebrow" lang="en">Outputs & Handoff</p><h2>成果与后续衔接</h2></div></div>
         <p class="section-lead">成果记录既服务阶段协作，也记录交接与后续回访。Word 版以表格汇总，Web 版提供上传与更新入口。</p>
         <div class="output-grid" data-public-preview>
           <article class="output-card" data-output-category="report"><div class="output-index">6.1</div><div><h3>意大利、西班牙乡村资源利用与全产业链调研报告</h3><p class="output-desc">用一份整体报告串起需求、资源利用、全产业链增值、居民所得和持续经营，纳入农业合作、分散式酒店及人口小专题，以雄安预实践检视适用条件。</p></div></article>
@@ -525,7 +557,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
       </section>
 
       <section class="section" id="sources">
-        <div class="section-heading"><span class="chapter">08</span><div><p class="eyebrow">SOURCES & APPENDIX</p><h2>附录与资料来源</h2></div></div>
+        <div class="section-heading"><span class="chapter">08</span><div><p class="eyebrow" lang="en">Sources & Appendix</p><h2>附录与资料来源</h2></div></div>
         <div class="source-layout">
           <div>
             <h3>调研资料</h3>
@@ -546,6 +578,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
           </div>
           <div class="appendix-card">
             <span class="label">更新记录</span>
+            <p>v0.8 · 2026.12.15 · 改版手册封面和章节排版，增加实景切换、阅读进度和点位分组跳转。</p>
             <p>v0.7 · 2026.12.15 · 完善了非协作模式的显示与手机端的显示。</p>
             <p>v0.6 · 2026.12.13 · 更新了外联点位的卡片显示，并提供了点位排序功能。</p>
             <p>v0.5 · 2026.12.07 · 更新四地的调研日期，以及各段交通方式、出发和抵达时段。</p>
@@ -558,7 +591,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
       </section>
 
       <section class="section board-section" id="board" data-members-only hidden>
-        <div class="section-heading"><span class="chapter">09</span><div><p class="eyebrow">TEAM BOARD</p><h2>留言板</h2></div></div>
+        <div class="section-heading"><span class="chapter">09</span><div><p class="eyebrow" lang="en">Team Board</p><h2>留言板</h2></div></div>
         <div class="board-layout">
           <form class="board-form" id="boardForm">
             <p id="replyHeading" hidden></p><button class="button ghost" type="button" id="cancelReply" hidden>取消回复</button>
@@ -570,7 +603,7 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
         </div>
       </section>
     </main>
-    <footer class="footer"><span>有点意西 · 清华大学自动化系 2027 寒假实践</span><span>工作手册 v0.7</span></footer>
+    <footer class="footer"><span>有点意西 · 清华大学自动化系 2027 寒假实践</span><span>工作手册 v0.8</span></footer>
   </div>
 
   <dialog id="pointDialog" aria-labelledby="pointDialogTitle">
@@ -592,6 +625,6 @@ Sant Fruitós de Bages, Bages, Barcelona 省</p>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="workspace-config.js"></script>
-  <script type="module" src="app.js?v=visit-order-v07"></script>
+  <script type="module" src="app.js?v=fieldbook-08"></script>
 </body>
 </html>
